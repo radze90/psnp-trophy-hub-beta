@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.60
+// @version      1.0.61
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.60";
+const APP_VERSION = "1.0.61";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -66,8 +66,7 @@ const features = [
     { key: 'trophydeck.stickyNav', label: t("Keep profile navigation visible when scrolling"), defaultValue: true },
     { key: 'trophydeck.customLinks', label: t("Custom links in the deck"), defaultValue: true },
     { key: 'trophydeck.noteWrap', label: t("Wrap game notes"), defaultValue: true },
-    { key: 'trophydeck.psnpColors', label: t("Apply theme to PSNProfiles"), defaultValue: false },
-    { key: 'trophydeck.analytics', label: t("Count anonymous usage locally"), defaultValue: true }
+    { key: 'trophydeck.psnpColors', label: t("Apply theme to PSNProfiles"), defaultValue: false }
 ];
 
 const removed = new Map();
@@ -112,28 +111,14 @@ function applyTheme() {
     document.documentElement.classList.toggle('trophydeck-psnp-colors', enabled('trophydeck.psnpColors'));
 }
 
-function logEvent(event) {
-    if (!enabled('trophydeck.analytics')) {
-        return;
-    }
-    let counts = {};
-    try {
-        counts = JSON.parse(localStorage.getItem('trophydeck.usage') || '{}');
-    } catch (_) {}
-    counts[event] = (Number(counts[event]) || 0) + 1;
-    localStorage.setItem('trophydeck.usage', JSON.stringify(counts));
-}
+// Old usage counters are obsolete and must not return through older backups.
+const LEGACY_USAGE_KEYS = new Set([
+    'trophydeck.analytics', 'trophydeck.usage',
+    'psnpepic.analytics', 'psnpepic.usage'
+]);
 
-function exportUsage() {
-    const counts = JSON.parse(localStorage.getItem('trophydeck.usage') || '{}');
-    const settings = Object.fromEntries(features.filter(f => f.key !== 'trophydeck.analytics').map(f => [f.key.replace('trophydeck.', ''), enabled(f.key)]));
-    const appearance={theme:localStorage.getItem('trophydeck.theme')||'Blau',side:localStorage.getItem('trophydeck.side')||'right',mode:localStorage.getItem('trophydeck.positionMode')||'follow',width:railWidth(),heightPercent:Number(localStorage.getItem('trophydeck.panelHeight')||72)};
-    const blob = new Blob([JSON.stringify({ version:'Beta '+APP_VERSION, counters:counts, settings, appearance }, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url;
-    a.download = 'trophy-hub-nutzung.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+function removeLegacyUsageData() {
+    LEGACY_USAGE_KEYS.forEach(key => localStorage.removeItem(key));
 }
 
 function make(tag, text, className) {
@@ -180,7 +165,7 @@ function toggleControl(feature) {
     input.checked = enabled(feature.key);
     input.addEventListener('change', () => {
             localStorage.setItem(feature.key, String(input.checked));
-            logEvent('setting.' + feature.key.replace('trophydeck.', ''));
+
             applyTheme();
             updateFlagged();
             renderRail();
@@ -198,7 +183,7 @@ function toggleControl(feature) {
     input.dataset.epicToggle = feature.key;
     const copy=make('span');
     copy.append(make('span',feature.label));
-    const descriptions={pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs."),analytics:t("Counts selected actions locally; nothing is sent automatically.")};
+    const descriptions={pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs.")};
     const desc=descriptions[feature.key.replace('trophydeck.','')];
     if(desc){
         copy.append(make('small',desc,'td-setting-description'));
@@ -238,7 +223,7 @@ function exportData() {
     const data={};
     for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
-        if(key&&key.startsWith('trophydeck.')){
+        if(key&&key.startsWith('trophydeck.')&&!LEGACY_USAGE_KEYS.has(key)){
             data[key]=localStorage.getItem(key);
         }
     }
@@ -248,7 +233,7 @@ function exportData() {
     a.download='trophy-hub-daten.json';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
-    logEvent('export.all');
+
 }
 
 function parseBackup(text) {
@@ -274,6 +259,7 @@ function parseBackup(text) {
             throw new Error(t("The backup contains invalid or unrelated data."));
         }
         const normalized=key.startsWith('psnpepic.') ? 'trophydeck.'+key.slice('psnpepic.'.length) : key;
+        if (LEGACY_USAGE_KEYS.has(key) || LEGACY_USAGE_KEYS.has(normalized)) continue;
         if(seen.has(normalized)) {
             throw new Error(t("The backup contains conflicting duplicate entries."));
         }
@@ -383,7 +369,7 @@ function openSettings() {
         ['blocks', "Deck sections", ['showAccountLinks', 'showStats', 'showLinks', 'showNote', 'globalNote', 'customLinks', 'favorites', 'cabinet', 'cabinetNames']],
         ['notes', "Game notes", ['gameNotes', 'noteWrap']],
         ['colors', "Colors", ['psnpColors']],
-        ['analytics', "Usage statistics", ['analytics']],
+        ['catalog', 'Game data', []],
         ['backup', 'Backup', []],
         ['maintenance', 'Maintenance', []],
     ];
@@ -418,7 +404,7 @@ function openSettings() {
         applyPagePosition();
         window.dispatchEvent(new Event('scroll'));
     });
-    pagePosition.addEventListener('change', () => logEvent('setting.pagePosition'));
+
     updatePagePositionValue();
     pagePositionLabel.append(pagePositionValue, pagePosition);
     sections.profile.append(pagePositionLabel, make('small', t('Moves the page within the available empty space without changing its width. Centered keeps the original layout.'), 'td-setting-description'));
@@ -437,7 +423,6 @@ function openSettings() {
     });
     sections.profile.append(make('small', t('Remove saved pins from every profile in this browser.'), 'td-setting-description td-clear-pins-description'), clearAllPins);
 
-
     const languageLabel = make('label', t("Language") + ': ', 'epic-width');
     const languageSelect = make('select');
     const autoLanguage = make('option', t("Automatic (browser language)"));
@@ -452,7 +437,7 @@ function openSettings() {
     languageSelect.value = languageOptions.some(([code]) => code === savedLanguage) ? savedLanguage : 'auto';
     languageSelect.addEventListener('change', () => {
             localStorage.setItem('trophydeck.language', languageSelect.value);
-            logEvent('setting.language');
+
             location.reload();
         });
     languageLabel.append(languageSelect);
@@ -473,7 +458,7 @@ function openSettings() {
     lines.value = localStorage.getItem('trophydeck.noteLines') || '3';
     lines.addEventListener('change', () => {
             localStorage.setItem('trophydeck.noteLines', lines.value);
-            logEvent('setting.noteLines');
+
             updateGameNotes(true);
         });
     linesLabel.append(lines);
@@ -488,8 +473,7 @@ function openSettings() {
     theme.value=localStorage.getItem('trophydeck.theme') || 'Blau';
     theme.addEventListener('change', () => {
             localStorage.setItem('trophydeck.theme', theme.value);
-            logEvent('setting.theme');
-            logEvent('theme.'+theme.value);
+
             applyTheme();
         });
     themeLabel.append(theme);
@@ -519,7 +503,7 @@ function openSettings() {
     reset.type='button';
     reset.addEventListener('click', () => {
             localStorage.removeItem('trophydeck.cardOrder');
-            logEvent('reset.order');
+
             renderRail();
         });
     sections.blocks.append(reset);
@@ -530,21 +514,6 @@ function openSettings() {
             openNotesManager();
         });
     sections.notes.append(notesManager);
-    const exportButton = make('button', t("Export usage statistics"), 'epic-button');
-    exportButton.type='button';
-    exportButton.addEventListener('click', exportUsage);
-    const statsTop=make('div',null,'td-stats-top');
-    const analyticsToggle=sections.analytics.querySelector('.epic-toggle');
-    analyticsToggle.before(statsTop);
-    statsTop.append(analyticsToggle,exportButton);
-    const statsActions=make('div',null,'td-setting-actions');
-    sections.analytics.append(statsActions);
-    const clearUsage = make('button', t("Clear counters"), 'epic-button td-danger');
-    clearUsage.type='button';
-    clearUsage.addEventListener('click', () => {
-            localStorage.removeItem('trophydeck.usage');
-        });
-    statsActions.append(clearUsage);
     const catalogActions = make('div', null, 'td-setting-actions');
     const catalogExport = make('button', t('Export game data'), 'epic-button');
     catalogExport.type = 'button';
@@ -556,16 +525,17 @@ function openSettings() {
         localStorage.removeItem(GAME_CATALOG_KEY);
     });
     catalogActions.append(catalogExport, catalogDelete);
-    sections.analytics.append(make('h3', t('Game data')), catalogActions);
+    sections.catalog.append(catalogActions);
 
     const exportAll=make('button',t("Download backup"),'epic-button');
     exportAll.type='button';
     exportAll.addEventListener('click',exportData);
     sections.backup.append(make('p',t("The backup contains your Trophy Deck settings, notes, links, favorites and locally stored data. Keep it safe. Importing replaces your current Trophy Deck data."),'epic-muted'));
+    sections.backup.append(make('p', t('Game data is included in the backup but is not needed to restore your settings. You can export it separately.'), 'epic-muted'));
     const wipe=make('button',t("Reset Trophy Deck completely"),'epic-button td-danger');
     wipe.type='button';
     wipe.addEventListener('click',async()=>{
-            const confirmed=await tdDialog(t("Reset Trophy Deck completely"),[], t("Permanently delete all Trophy Deck settings, notes, links, favorites, cabinet data and usage counters in this browser? PSNP+ will not be changed."));
+            const confirmed=await tdDialog(t("Reset Trophy Deck completely"),[], t("Permanently delete all Trophy Deck settings, notes, links, favorites and cabinet data in this browser? PSNP+ will not be changed."));
             if(!confirmed){
                 return;
             }
@@ -596,8 +566,6 @@ function openSettings() {
     backupActions.append(importButton,exportAll,fileInput);
     sections.backup.append(backupActions);
 
-
-    sections.analytics.append(make('p', t("Optional local counters, switches and appearance settings including the color theme. No note content, URLs or profile names. Export is manual; nothing is sent automatically."), 'epic-muted'));
     // Group the existing controls by the decision the user is making.
     const positionGroup = make('div', null, 'td-deck-settings-group');
     const sizeGroup = make('div', null, 'td-deck-settings-group');
@@ -672,7 +640,7 @@ function openSettings() {
     dock.value = ['auto', 'screen', 'page'].includes(savedAnchor) ? savedAnchor : 'auto';
     dock.addEventListener('change', () => {
         localStorage.setItem('trophydeck.horizontalAnchor', dock.value);
-        logEvent('setting.horizontalAnchor');
+
         renderRail();
     });
     dockLabel.append(dock);
@@ -688,7 +656,7 @@ function openSettings() {
     behavior.value=localStorage.getItem('trophydeck.positionMode')||'follow';
     behavior.addEventListener('change',()=>{
             localStorage.setItem('trophydeck.positionMode',behavior.value);
-            logEvent('setting.positionMode');
+
             applyRailPosition();
         });
     behaviorLabel.append(behavior);
@@ -717,7 +685,7 @@ function openSettings() {
             heightValue.textContent=height.value+' %';
             applyRailPosition();
         });
-    height.addEventListener('change',()=>logEvent('setting.position'));
+
     heightLabel.append(heightValue,height);
     positionGroup.append(heightLabel);
     positionGroup.append(make('small', t('Distance from the top of the browser window. You can also drag the sidebar header up or down.'), 'td-setting-description'));
@@ -738,7 +706,7 @@ function openSettings() {
                 el.style.setProperty('--epic-height',panelHeight.value+'vh');
             }
         });
-    panelHeight.addEventListener('change',()=>logEvent('setting.panelHeight'));
+
     panelHeightLabel.append(panelHeightValue,panelHeight);
     sizeGroup.append(panelHeightLabel);
     const defaults=make('button',t("Restore Trophy Deck defaults"),'epic-button');
@@ -747,7 +715,7 @@ function openSettings() {
             ['railWidth','panelHeight','positionPercent','positionMode','positionAnchorScroll','positionDocked','side','horizontalAnchor'].forEach(k=>localStorage.removeItem('trophydeck.'+k));
             railOpen=true;
             localStorage.setItem('trophydeck.railOpen','true');
-            logEvent('settings.resetDeck');
+
             renderRail();
             dialog.close();
             setTimeout(openSettings,0);
@@ -769,7 +737,6 @@ function openSettings() {
     panelHeight.addEventListener('input',updateWidth);
     window.addEventListener('resize',updateWidth);
     dialog.addEventListener('close',()=>window.removeEventListener('resize',updateWidth),{once:true});
-
 
     let bytes=0;
     for(let i=0;i<localStorage.length;i++){
@@ -802,7 +769,7 @@ function createCustomColorControls(onChange = () => {}) {
             localStorage.setItem('trophydeck.theme', 'Custom');
             applyTheme(); onChange();
         });
-        input.addEventListener('change', () => logEvent('theme.custom'));
+
         field.append(input); container.append(field);
     });
     return container;
@@ -831,8 +798,7 @@ function openThemePicker() {
                 b.append(swatch,make('span',translateThemeName(name)));
                 b.addEventListener('click',()=>{
                         localStorage.setItem('trophydeck.theme',name);
-                        logEvent('setting.theme');
-                        logEvent('theme.'+name);
+
                         applyTheme();
                         draw();
                     });
@@ -875,7 +841,7 @@ function openFeatureGuide() {
             ]],
         [t("Colors and data"), [
                 [t("Color theme"), t("Choose a theme in Settings. The optional page theme also colors selected areas of PSNProfiles.")],
-                [t("Usage statistics"), t("Optional counters remain local and can be exported separately. Nothing is sent automatically.")],
+                [t('Game data'), t('Public game data is stored locally and can be exported or deleted in settings.')],
                 [t("Backup"), t("The backup contains personal notes, links, favorites and settings. Import replaces current Trophy Deck data after confirmation.")]
             ]]
     ];
@@ -1095,7 +1061,7 @@ function addLinks(panel, profile) {
                 link.classList.add('epic-current');
                 link.setAttribute('aria-current', 'page');
             }
-            link.addEventListener('click', () => logEvent('filter.' + (value || 'all')));
+
             group.append(link);
         });
     box.append(group);
@@ -1111,7 +1077,7 @@ function addLinks(panel, profile) {
             }
             const a=make('a',name);
             a.href=url.href;
-            a.addEventListener('click',()=>logEvent('platform.'+(value||'all')));
+
             if(current.pathname.replace(/\/$/,'')===profile.path && (current.searchParams.get('pf')||'')===value) {
                 a.className='active';
             }
@@ -1195,7 +1161,7 @@ async function applyClassicPlatformFilter(name) {
     }
     classicPlatformStatus = '';
     option.click();
-    logEvent('platform.' + name.toLowerCase());
+
     syncPsnpClassicFilters();
 }
 
@@ -1357,7 +1323,7 @@ function addCustomLinks(panel) {
     }
     function save(data) {
         localStorage.setItem('trophydeck.customLinkData', JSON.stringify(data));
-        logEvent('customLinks.change'); draw();
+         draw();
     }
     function btn(text, title, callback, editable = false) {
         const button = make('button', t(text), 'td-link-button' + (editable ? ' td-edit-control' : ''));
@@ -1436,7 +1402,7 @@ function addCustomLinks(panel) {
                 row.addEventListener('dragover',event=>{if(dragging!==null){event.preventDefault();row.classList.add('td-link-drop');}});
                 row.addEventListener('dragleave',()=>row.classList.remove('td-link-drop'));
                 row.addEventListener('drop',event=>{if(dragging===null)return;event.preventDefault();event.stopPropagation();row.classList.remove('td-link-drop');moveLink(index,category);});
-                const a=make('a',item.text);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.addEventListener('click',()=>logEvent('customLinks.open'));
+                const a=make('a',item.text);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
                 row.append(a,drag,btn('✎','Edit link',async()=>{const updated=await askLink(item,category);if(updated){data.links[index]=updated;save(data);}},true),btn('×','Delete link',async()=>{if(await tdDialog(t('Delete link'),[],t('Delete this link?'))){data.links.splice(index,1);save(data);}},true));
                 section.append(row);
             });
@@ -1504,7 +1470,7 @@ function addAccountShortcuts(panel) {
         const icon = make('span', null, 'td-account-icon');
         setProfileLayoutIcon(icon, shortcut.icon);
         link.append(icon, make('span', t(shortcut.label)));
-        link.addEventListener('click', () => logEvent('account.' + shortcut.icon));
+
         links.append(link);
     });
     box.append(links); panel.append(box);
@@ -1589,7 +1555,7 @@ function noteWidget(key, label, placeholder) {
                 a.href=m[0];
                 a.target='_blank';
                 a.rel='noopener noreferrer';
-                a.addEventListener('click',()=>logEvent('note.link'));
+
                 preview.append(a);
                 last=m.index+m[0].length;
             }
@@ -1606,7 +1572,7 @@ function noteWidget(key, label, placeholder) {
         editor.hidden=false;
         resizeEditor();
         editor.focus();
-        logEvent('note.edit');
+
     }
     preview.addEventListener('click',event=>{
             if(!event.target.closest('a')){
@@ -1767,7 +1733,7 @@ function setupCardSorting(cards) {
                 hide.addEventListener('click', event => {
                     event.stopPropagation();
                     localStorage.setItem('trophydeck.' + hideKeys[cardKey], 'false');
-                    logEvent('card.hide.' + cardKey);
+
                     renderRail();
                 });
                 toolbar.append(hide);
@@ -1801,7 +1767,7 @@ function setupCardSorting(cards) {
                         const state=!body.hidden;
                         localStorage.setItem(collapsedKey,String(state));
                         setCollapsed(state);
-                        logEvent('card.toggle.'+cardKey);
+
                     });
                 toolbar.append(collapse);
                 const savedCollapsed=localStorage.getItem(collapsedKey);
@@ -1832,7 +1798,7 @@ function setupCardSorting(cards) {
                     }
                     dropped=true;
                     persist();
-                    logEvent('card.reorder');
+
                 });
         });
 }
@@ -1912,7 +1878,7 @@ function addFavorites(panel) {
         let dragging=null;
         function persist(){
             localStorage.setItem('trophydeck.favoritePlayers',JSON.stringify(list));
-            logEvent('favorites.change');
+
             draw();
         }
         list.forEach((name,index)=>{
@@ -1968,7 +1934,7 @@ function addFavorites(panel) {
                 color.value = /^#[0-9a-f]{6}$/i.test(savedColor || '') ? savedColor : '#315c89';
                 color.title=t('Player color'); color.setAttribute('aria-label',t('Player color') + ': ' + name);
                 color.addEventListener('input', () => { favoriteColors[name.toLowerCase()]=color.value; saveColors(); tile.style.setProperty('--td-favorite-color',color.value); });
-                color.addEventListener('change', () => { logEvent('favorites.color'); draw(); });
+                color.addEventListener('change', () => {  draw(); });
                 const colorControl = make('label', null, 'td-favorite-color-control');
                 colorControl.title = t('Player color');
                 const colorIcon = make('span', null, 'td-favorite-color-icon');
@@ -2049,7 +2015,7 @@ function addFavorites(panel) {
         edit.type='button';
         edit.addEventListener('click',()=>{
                 favoritesEditing=!favoritesEditing;
-                logEvent('favorites.edit');
+
                 draw();
             });
         const actions=make('div',null,'td-favorite-actions');
@@ -2067,7 +2033,7 @@ function addFavorites(panel) {
                 if (!latest.some(name => name.toLowerCase() === currentName.toLowerCase())) {
                     latest.push(currentName);
                     localStorage.setItem('trophydeck.favoritePlayers', JSON.stringify(latest));
-                    logEvent('favorites.addCurrent');
+
                 }
                 draw();
             });
@@ -2114,7 +2080,7 @@ function openNotesManager() {
                     const part=key.slice('trophydeck.gameNote./'.length), split=part.lastIndexOf('.');
                     label=t('Previous game note · ')+part.slice(0,split)+t(' · Game ID ')+part.slice(split+1);
                 }
-                
+
                 else {
                     label=t("Profile note · ")+key.slice('trophydeck.note./'.length);
                 }
@@ -2167,7 +2133,7 @@ function openNotesManager() {
                 }
             }
             keys.forEach(key=>localStorage.removeItem(key));
-            logEvent('notes.clearAll');
+
             draw();
             updateGameNotes(true);
             renderRail();
@@ -2240,7 +2206,7 @@ function updateGameCabinet() {
                         list.push({id:match[1],name:link.textContent.trim(),href:u.pathname,img:img.currentSrc||img.src});
                     }
                     localStorage.setItem(key,JSON.stringify(list));
-                    logEvent('cabinet.toggle');
+
                     sync();
                     renderCabinet();
                 });
@@ -2291,7 +2257,7 @@ function updateGameCabinet() {
                 del.setAttribute('aria-label',game.name+t(" remove from cabinet"));
                 del.addEventListener('click',()=>{
                         localStorage.setItem(key,JSON.stringify(readList(key).filter(g=>g.id!==game.id)));
-                        logEvent('cabinet.remove');
+
                         updateGameCabinet();
                     });
                 tile.append(open,del);
@@ -2500,7 +2466,7 @@ function enableRailDragging(header) {
                     const dock=target!==null && Math.abs(current-target)<=24 && localStorage.getItem('trophydeck.positionMode')!=='fixed';
                     localStorage.setItem('trophydeck.positionDocked',String(dock));
                     localStorage.setItem('trophydeck.positionAnchorScroll',String(window.scrollY));
-                    logEvent('deck.move');
+
                     applyRailPosition();
                 }
             };
@@ -2589,7 +2555,7 @@ function createGamePinButton(id, profile) {
         if (index >= 0) saved.splice(index, 1); else saved.push(id);
         localStorage.setItem(key, JSON.stringify(saved));
         if (index >= 0) localStorage.removeItem(pinnedCacheKey(profile, id));
-        logEvent(index >= 0 ? 'game.unpin' : 'game.pin');
+
         updatePinnedGames();
     });
     return button;
@@ -2786,7 +2752,7 @@ function clearAllGamePins(profile) {
     }
     localStorage.removeItem(pinnedGamesKey(profile));
     cacheKeys.forEach(key => localStorage.removeItem(key));
-    logEvent('game.unpinAll');
+
     updatePinnedGames();
 }
 
@@ -2797,7 +2763,7 @@ function clearAllProfilePins() {
         if (key && (key.startsWith('trophydeck.pinnedGames.') || key.startsWith('trophydeck.pinnedGameCache.'))) keys.push(key);
     }
     keys.forEach(key => localStorage.removeItem(key));
-    logEvent('game.unpinAllProfiles');
+
     updatePinnedGames();
 }
 
@@ -2859,7 +2825,7 @@ function readProfileLayout() {
 
 function saveProfileLayout(items) {
     localStorage.setItem(profileLayoutKey, JSON.stringify({version:2, items}));
-    logEvent('profileLayout.change');
+
     applyProfileLayout();
 }
 
@@ -3023,7 +2989,6 @@ function pauseProfileAutoloadForScroll() {
     };
     setTimeout(() => { if (profileNextPageRestore) profileNextPageRestore(); }, 0);
 }
-
 
 function applyProfileLayout() {
     const areas = profileLayoutAreas();
@@ -3605,7 +3570,7 @@ function renderRail() {
         requestAnimationFrame(() => { if (root.isConnected) updateRailOverlap(root); });
     }
     tab.addEventListener('click', () => {
-            logEvent('deck.toggle');
+
             railOpen = !railOpen;
             localStorage.setItem('trophydeck.railOpen', String(railOpen));
             updateTab();
@@ -3624,7 +3589,7 @@ function renderRail() {
     guide.title = t("Features and guide");
     guide.setAttribute('aria-label', t("Features and guide"));
     guide.addEventListener('click', () => {
-            logEvent('guide.open');
+
             openFeatureGuide();
         });
     const gear = make('button', null, 'epic-header-button');
@@ -3648,7 +3613,7 @@ function renderRail() {
     gear.title = t("Settings");
     gear.setAttribute('aria-label', t("Trophy Deck settings"));
     gear.addEventListener('click', () => {
-            logEvent('settings.open');
+
             openSettings();
         });
     const palette=make('button',null,'epic-header-button');
@@ -3676,7 +3641,7 @@ function renderRail() {
         });
     palette.append(paletteIcon);
     palette.addEventListener('click',()=>{
-            logEvent('palette.open');
+
             openThemePicker();
         });
     actions.append(guide, palette, gear);
@@ -4552,6 +4517,7 @@ caption[data-td-pinned-header] { caption-side:top; text-align:left; padding:7px 
 `;
     document.head.append(style);
 
+    removeLegacyUsageData();
     applyTheme();
     collectGameCatalog();
     markPsnpVersionLabel();
