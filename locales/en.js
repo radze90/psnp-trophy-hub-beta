@@ -383,7 +383,10 @@ var __trophyDeckLocale_en = {
   "Delete collected game data": "Delete collected game data",
   "Delete all locally collected game data? Notes and other settings will remain.": "Delete all locally collected game data? Notes and other settings will remain.",
   "Game data": "Game data",
-  "Game data is included in the backup but is not needed to restore your settings. You can export it separately.": "Game data is included in the backup but is not needed to restore your settings. You can export it separately.",
   "Permanently delete all Trophy Deck settings, notes, links, favorites and cabinet data in this browser? PSNP+ will not be changed.": "Permanently delete all Trophy Deck settings, notes, links, favorites and cabinet data in this browser? PSNP+ will not be changed.",
-  "Public game data is stored locally and can be exported or deleted in settings.": "Public game data is stored locally and can be exported or deleted in settings."
+  "Public game data is stored locally and can be exported or deleted in settings.": "Public game data is stored locally and can be exported or deleted in settings.",
+  "Game data is not included in backups. Export it separately if you want to keep it.": "Game data is not included in backups. Export it separately if you want to keep it.",
+  "The backup contains your settings, notes, links, favorites, pins and cabinet. Importing replaces these saved settings and entries.": "The backup contains your settings, notes, links, favorites, pins and cabinet. Importing replaces these saved settings and entries.",
+  "Pin games on profiles": "Pin games on profiles",
+  "Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them.": "Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them."
 };

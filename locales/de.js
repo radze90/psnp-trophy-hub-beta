@@ -383,7 +383,10 @@ var __trophyDeckLocale_de = {
   "Delete collected game data": "Gesammelte Spieldaten löschen",
   "Delete all locally collected game data? Notes and other settings will remain.": "Alle lokal gesammelten Spieldaten löschen? Notizen und andere Einstellungen bleiben erhalten.",
   "Game data": "Spieldaten",
-  "Game data is included in the backup but is not needed to restore your settings. You can export it separately.": "Spieldaten sind im Backup enthalten, werden aber für die Wiederherstellung deiner Einstellungen nicht benötigt. Du kannst sie auch separat exportieren.",
   "Permanently delete all Trophy Deck settings, notes, links, favorites and cabinet data in this browser? PSNP+ will not be changed.": "Alle Trophy-Hub-Einstellungen, Notizen, Links, Favoriten und Cabinet-Daten in diesem Browser endgültig löschen? PSNP+ bleibt unverändert.",
-  "Public game data is stored locally and can be exported or deleted in settings.": "Öffentliche Spieldaten werden lokal gespeichert und können in den Einstellungen exportiert oder gelöscht werden."
+  "Public game data is stored locally and can be exported or deleted in settings.": "Öffentliche Spieldaten werden lokal gespeichert und können in den Einstellungen exportiert oder gelöscht werden.",
+  "Game data is not included in backups. Export it separately if you want to keep it.": "Spieldaten sind nicht im Backup enthalten. Exportiere sie separat, wenn du sie behalten möchtest.",
+  "The backup contains your settings, notes, links, favorites, pins and cabinet. Importing replaces these saved settings and entries.": "Das Backup enthält deine Einstellungen, Notizen, Links, Favoriten, Pins und Cabinet-Einträge. Beim Import werden diese gespeicherten Einstellungen und Einträge ersetzt.",
+  "Pin games on profiles": "Spiele auf Profilen anheften",
+  "Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them.": "Hefte Spiele auf deinem oder anderen Profilen an, damit sie oben in der Spieleliste stehen. Mit einem erneuten Klick auf den Pin löst du sie wieder."
 };

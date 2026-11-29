@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.61
+// @version      1.0.62
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.61";
+const APP_VERSION = "1.0.62";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -219,11 +219,16 @@ function prepareDialog(dialog) {
         });
 }
 
+// The game catalog has its own export and survives backup restores.
+function isSeparateGameDataKey(key) {
+    return key === 'trophydeck.gameCatalog' || key === 'psnpepic.gameCatalog';
+}
+
 function exportData() {
     const data={};
     for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
-        if(key&&key.startsWith('trophydeck.')&&!LEGACY_USAGE_KEYS.has(key)){
+        if(key&&key.startsWith('trophydeck.')&&!LEGACY_USAGE_KEYS.has(key)&&!isSeparateGameDataKey(key)){
             data[key]=localStorage.getItem(key);
         }
     }
@@ -259,7 +264,7 @@ function parseBackup(text) {
             throw new Error(t("The backup contains invalid or unrelated data."));
         }
         const normalized=key.startsWith('psnpepic.') ? 'trophydeck.'+key.slice('psnpepic.'.length) : key;
-        if (LEGACY_USAGE_KEYS.has(key) || LEGACY_USAGE_KEYS.has(normalized)) continue;
+        if (LEGACY_USAGE_KEYS.has(key) || LEGACY_USAGE_KEYS.has(normalized) || isSeparateGameDataKey(key) || isSeparateGameDataKey(normalized)) continue;
         if(seen.has(normalized)) {
             throw new Error(t("The backup contains conflicting duplicate entries."));
         }
@@ -273,7 +278,7 @@ function storedDeckEntries() {
     const entries=[];
     for(let i=0;i<localStorage.length;i++){
         const key=localStorage.key(i);
-        if(key && (key.startsWith('trophydeck.') || key.startsWith('psnpepic.'))) {
+        if(key && (key.startsWith('trophydeck.') || key.startsWith('psnpepic.')) && !isSeparateGameDataKey(key)) {
             entries.push([key,localStorage.getItem(key)]);
         }
     }
@@ -284,7 +289,7 @@ function restoreBackup(entries) {
     const previous=storedDeckEntries();
     try {
         previous.forEach(([key])=>localStorage.removeItem(key));
-        entries.forEach(([key,value])=>localStorage.setItem(key,value));
+        entries.forEach(([key,value])=>{ if (!isSeparateGameDataKey(key)) localStorage.setItem(key,value); });
     } catch (error) {
         let restored=true;
         try {
@@ -525,13 +530,12 @@ function openSettings() {
         localStorage.removeItem(GAME_CATALOG_KEY);
     });
     catalogActions.append(catalogExport, catalogDelete);
-    sections.catalog.append(catalogActions);
+    sections.catalog.append(make('p', t('Game data is not included in backups. Export it separately if you want to keep it.'), 'epic-muted'), catalogActions);
 
     const exportAll=make('button',t("Download backup"),'epic-button');
     exportAll.type='button';
     exportAll.addEventListener('click',exportData);
-    sections.backup.append(make('p',t("The backup contains your Trophy Deck settings, notes, links, favorites and locally stored data. Keep it safe. Importing replaces your current Trophy Deck data."),'epic-muted'));
-    sections.backup.append(make('p', t('Game data is included in the backup but is not needed to restore your settings. You can export it separately.'), 'epic-muted'));
+    sections.backup.append(make('p', t('The backup contains your settings, notes, links, favorites, pins and cabinet. Importing replaces these saved settings and entries.'), 'epic-muted'));
     const wipe=make('button',t("Reset Trophy Deck completely"),'epic-button td-danger');
     wipe.type='button';
     wipe.addEventListener('click',async()=>{
@@ -888,6 +892,7 @@ function openWelcome() {
         ['Your personal trophy dashboard', 'Trophy Hub adds a customizable sidebar and useful features to PSNProfiles. It also works alongside PSNP+.', 'dashboard'],
         ['Your sidebar', 'Open or collapse the sidebar with its arrow. Rearrange sections, use quick filters and open settings or colors from the header.', 'sidebar'],
         ['Arrange your profile', 'Use the edit button in the profile navigation to move, resize or hide profile sections. Restore the original arrangement whenever you like.', 'layout'],
+        ['Pin games on profiles', 'Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them.', 'pins'],
         ['Notes, favorites and settings', 'Save game and profile notes, favorite players and links locally. Adjust appearance and position in settings, and export a backup when needed.', 'notes']
     ];
     let index = 0;
@@ -904,6 +909,31 @@ function openWelcome() {
             const rail = make('div', null, 'td-welcome-rail');
             rail.append(make('div', null, 'td-welcome-rail-header'), make('div', null, 'td-welcome-card'), make('div', null, 'td-welcome-card'), make('div', null, 'td-welcome-card'));
             canvas.append(page, rail);
+        } else if (kind === 'pins') {
+            const list = make('div', null, 'td-welcome-pin-list');
+            list.append(make('div', t('Pinned games'), 'td-welcome-pin-header'));
+            for (let i = 0; i < 3; i++) {
+                const row = make('div', null, 'td-welcome-pin-row');
+                const cover = make('span', null, 'td-welcome-pin-cover');
+                const lines = make('span', null, 'td-welcome-pin-lines');
+                lines.append(make('span'), make('span'));
+                const badge = make('span', null, 'td-welcome-pin-badge');
+                const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                icon.setAttribute('viewBox', '0 0 24 24');
+                icon.setAttribute('fill', 'none');
+                icon.setAttribute('stroke', 'currentColor');
+                icon.setAttribute('stroke-width', '2');
+                icon.setAttribute('stroke-linecap', 'round');
+                icon.setAttribute('stroke-linejoin', 'round');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', 'M8 3h8M9 3v5l-3 4v2h12v-2l-3-4V3M12 14v7');
+                path.setAttribute('transform', 'rotate(40 12 12)');
+                icon.append(path);
+                badge.append(icon);
+                row.append(cover, lines, badge);
+                list.append(row);
+            }
+            canvas.append(list);
         } else if (kind === 'layout') {
             const grid = make('div', null, 'td-welcome-grid');
             ['wide', '', '', '', ''].forEach(cls => grid.append(make('div', null, 'td-welcome-tile ' + cls)));
@@ -4514,6 +4544,16 @@ caption[data-td-pinned-header] { caption-side:top; text-align:left; padding:7px 
 #content > .td-unified-grid > [data-td-profile-section="milestones"],
 #content > .td-unified-grid > [data-td-profile-section="rarest"] { padding-bottom:10px; }
 
+
+#trophydeck-welcome .td-welcome-pin-list { flex:1; overflow:hidden; background:#eef1f5; border-radius:3px; }
+#trophydeck-welcome .td-welcome-pin-header { padding:5px 8px; color:white; background:var(--td-accent); font:bold 10px/1.2 Arial,sans-serif; text-transform:uppercase; }
+#trophydeck-welcome .td-welcome-pin-row { display:flex; align-items:center; gap:8px; padding:5px 8px; border-bottom:1px solid #cfd7e0; }
+#trophydeck-welcome .td-welcome-pin-cover { width:25px; height:25px; flex:none; background:var(--td-card); border:1px solid var(--td-accent); }
+#trophydeck-welcome .td-welcome-pin-lines { flex:1; display:grid; gap:4px; }
+#trophydeck-welcome .td-welcome-pin-lines span { width:70%; height:4px; border-radius:2px; background:#abb9c8; }
+#trophydeck-welcome .td-welcome-pin-lines span + span { width:45%; }
+#trophydeck-welcome .td-welcome-pin-badge { display:flex; align-items:center; justify-content:center; flex:none; width:25px; height:21px; border-radius:2px; color:white; background:var(--td-accent); }
+#trophydeck-welcome .td-welcome-pin-badge svg { width:14px; height:14px; }
 `;
     document.head.append(style);
 
