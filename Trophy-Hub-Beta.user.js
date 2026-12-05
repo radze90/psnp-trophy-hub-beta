@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.70
+// @version      1.0.71
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.70";
+const APP_VERSION = "1.0.71";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -3872,7 +3872,7 @@ function updateAdjustedProfileStats(profile, data) {
     const completedOriginal = stats['Completed Games']?.number;
     const unearnedOriginal = stats['Unearned Trophies']?.number;
     add('Completed Games', totals.completed && Number.isFinite(completedOriginal) ? (completedOriginal + totals.completed).toLocaleString() + ' (+' + totals.completed + ')' : '');
-    add('Unearned Trophies', totals.blocked && Number.isFinite(unearnedOriginal) && unearnedOriginal >= totals.blocked ? (unearnedOriginal - totals.blocked).toLocaleString() : '', totals.blocked ? '−' + totals.blocked : '');
+    add('Unearned Trophies', totals.blocked && Number.isFinite(unearnedOriginal) && unearnedOriginal >= totals.blocked ? (unearnedOriginal - totals.blocked).toLocaleString() : '', totals.blocked ? '-' + totals.blocked : '');
     const completion = stats.Completion?.number;
     const gold = Number(document.querySelector('#user-bar li.gold')?.textContent.trim().replace(/,/g, ''));
     const silver = Number(document.querySelector('#user-bar li.silver')?.textContent.trim().replace(/,/g, ''));
@@ -3986,6 +3986,18 @@ async function startReachableScan(profile) {
         updateReachableProgress();
     }
 }
+// Only open unobtainable trophies make a game impossible to fully complete.
+// A marked game with all its unobtainable trophies already earned is excluded.
+function summarizeCleanCompletions(records) {
+    let completed = 0, affected = 0;
+    for (const record of records) {
+        if (record.blocked <= 0) continue;
+        affected++;
+        if (record.earned > 0 && record.remaining === 0) completed++;
+    }
+    return {completed, affected};
+}
+
 function updateReachableScanSummary(profile, data) {
     const previous = document.querySelector('.td-reachable-scan-summary');
     if (!profile || !isGameProfile(profile) || !enabled('trophydeck.showReachableScanStat')) { previous?.remove(); return; }
@@ -3998,22 +4010,42 @@ function updateReachableScanSummary(profile, data) {
     const indexedIds = manifest && index && Array.isArray(manifest.allIds) ? manifest.allIds.filter(id => Array.isArray(index[id])).sort() : null;
     const isCurrent = !!(manifest && Array.isArray(manifest.ids) && indexedIds && manifest.totalGames === Number(totalText.replace(/,/g, '')) && JSON.stringify(indexedIds) === JSON.stringify([...manifest.ids].sort()));
     const prefix = profile.path.slice(1).toLowerCase() + ':';
-    const checked = isCurrent ? manifest.ids.filter(id => { const result = data[prefix + id]; return result && typeof result.baseComplete === 'boolean' && Number(result.checkedAt) >= Number(manifest.startedAt || manifest.checkedAt); }).length : Object.keys(data).filter(key => key.startsWith(prefix) && typeof data[key]?.baseComplete === 'boolean' && (!index || Array.isArray(index[key.slice(prefix.length)]))).length;
-    const total = isCurrent ? String(manifest.ids.length) : '?';
+    const staleIds = new Set();
+    document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
+        if (!row.querySelector('.td-reachable-stale')) return;
+        const link = row.querySelector('a.title[href*="/trophies/"]');
+        const match = link && new URL(link.href, location.href).pathname.match(/^\/trophies\/(\d+)-[^/]+\/([^/]+)\/?$/i);
+        if (!match) return;
+        try { if (decodeURIComponent(match[2]).toLowerCase() === profile.path.slice(1).toLowerCase()) staleIds.add(match[1]); } catch (_) {}
+    });
+    const candidateIds = isCurrent ? manifest.ids : Object.keys(data)
+        .filter(key => key.startsWith(prefix) && (!index || Array.isArray(index[key.slice(prefix.length)])))
+        .map(key => key.slice(prefix.length));
+    const records = candidateIds.map(id => {
+        const record = data[prefix + id];
+        if (staleIds.has(id) || !record || typeof record.baseComplete !== 'boolean') return null;
+        if (isCurrent && !(Number(record.checkedAt) >= Number(manifest.startedAt || manifest.checkedAt))) return null;
+        if (!Number.isInteger(record.earned) || !Number.isInteger(record.total) || !Number.isInteger(record.remaining) || !Number.isInteger(record.blocked) || record.earned + record.remaining + record.blocked !== record.total) return null;
+        return record;
+    }).filter(Boolean);
+    const coverage = summarizeCleanCompletions(records);
+    const allChecked = isCurrent && records.length === manifest.ids.length;
+    const total = allChecked ? String(coverage.affected) : '?';
     let summary = previous;
     if (!summary) {
         summary = make('div', null, 'stat grow td-reachable-scan-summary');
         const button = make('button', null, 'td-reachable-scan-button');
         button.type = 'button';
         button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); startReachableScan(profile); });
-        summary.append(button, make('span', t('Affected games'), 'td-reachable-scan-label'));
+        summary.append(button, make('span', t('Adjusted completions'), 'td-reachable-scan-label'));
         completion.after(summary);
     }
     const button = summary.querySelector('.td-reachable-scan-button');
-    const text = reachableScanRunning ? (reachableScanCounter || '…') : checked + ' / ' + total;
+    const text = reachableScanRunning ? (reachableScanCounter || '…') : coverage.completed + ' / ' + total;
     if (button.textContent !== text) button.textContent = text;
     button.disabled = reachableScanRunning;
-    const tooltip = t('Scan summary tooltip') + (reachableScanMessage ? '\n' + reachableScanMessage : '');
+    const checkedInfo = isCurrent ? t('Checked affected candidates').replace('{checked}', String(records.length)).replace('{total}', String(manifest.ids.length)) : t('Full scan required for the total.');
+    const tooltip = t('Adjusted completions tooltip') + '\n' + checkedInfo + '\n' + t('Click to start the full scan.') + (reachableScanMessage ? '\n' + reachableScanMessage : '');
     if (button.title !== tooltip) button.title = tooltip;
     if (summary.title !== tooltip) summary.title = tooltip;
 }
@@ -5054,7 +5086,7 @@ span.td-reachable-native-gold { filter:none; color:#aa791b !important; opacity:1
 .stats.flex .td-reachable-scan-summary .td-reachable-scan-button { display:inline; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; line-height:inherit; cursor:pointer; }
 .stats.flex .td-reachable-scan-summary .td-reachable-scan-button:hover { text-decoration:underline; }
 .stats.flex .td-reachable-scan-summary .td-reachable-scan-label { display:block; font-size:1.2rem; line-height:2rem; text-align:center; text-transform:uppercase; font-weight:600; }
-.stats.flex .stat .td-adjusted-stat .td-adjusted-delta { display:inline; font-size:.62em; line-height:inherit; font-weight:200; text-transform:none; }
+.stats.flex .stat .td-adjusted-stat .td-adjusted-delta { display:inline; font-size:1em; line-height:inherit; font-weight:200; text-transform:none; }
 .td-reachable-pending { width:16px; height:16px; margin-left:3px; vertical-align:-2px; }
 .td-reachable-pending svg { display:block; width:14px; height:14px; flex:none; }
 `;

@@ -419,7 +419,12 @@ var __trophyDeckLocale_de = {
   "Scan failed": "Scan fehlgeschlagen",
   "affected games checked": "betroffene Spiele geprüft",
   "Scan summary tooltip": "Geprüfte Spiele mit nicht erreichbaren Trophäen / alle betroffenen Spiele. Die Gesamtzahl ist erst nach einem vollständigen Scan bekannt. Klicken, um den Scan selbst zu starten. Je betroffenem Spiel wird eine Seite geladen.",
-  "Show affected games statistic": "Statistik für betroffene Spiele anzeigen",
-  "Shows checked and affected games in the profile statistics and lets you start a scan.": "Zeigt die geprüften und betroffenen Spiele im Profil. Per Klick kann der Scan gestartet werden.",
-  "Affected games": "BETROFFENE SPIELE"
+  "Show affected games statistic": "Bereinigte Abschlüsse anzeigen",
+  "Shows checked and affected games in the profile statistics and lets you start a scan.": "Zeigt bereinigt abgeschlossene und nicht mehr vollständig abschließbare Spiele. Per Klick kann der Scan gestartet werden.",
+  "Affected games": "BETROFFENE SPIELE",
+  "Adjusted completions": "BEREINIGTE ABSCHLÜSSE",
+  "Adjusted completions tooltip": "Bereinigt abgeschlossene Spiele / Spiele, die wegen noch offener, nicht erreichbarer Trophäen nicht mehr vollständig abschließbar sind. Bereinigt abgeschlossen bedeutet: Alle noch erreichbaren Trophäen wurden erspielt.",
+  "Checked affected candidates": "{checked} von {total} markierten Spielen geprüft.",
+  "Full scan required for the total.": "Die Gesamtzahl ist erst nach vollständiger Prüfung bekannt.",
+  "Click to start the full scan.": "Klicken, um den vollständigen Scan zu starten."
 };
