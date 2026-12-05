@@ -418,5 +418,8 @@ var __trophyDeckLocale_en = {
   "Scan complete": "Scan complete",
   "Scan failed": "Scan failed",
   "affected games checked": "affected games checked",
-  "Scan summary tooltip": "Checked games with unobtainable trophies / all affected games. The total is known only after a full scan. Click to start the scan yourself. One page is loaded per affected game."
+  "Scan summary tooltip": "Checked games with unobtainable trophies / all affected games. The total is known only after a full scan. Click to start the scan yourself. One page is loaded per affected game.",
+  "Show affected games statistic": "Show affected games statistic",
+  "Shows checked and affected games in the profile statistics and lets you start a scan.": "Shows checked and affected games in the profile statistics and lets you start a scan.",
+  "Affected games": "AFFECTED GAMES"
 };
