@@ -403,5 +403,7 @@ var __trophyDeckLocale_en = {
   "Show adjusted profile statistics": "Show adjusted profile statistics",
   "Shows approximate adjusted profile statistics based on visited game lists.": "Shows approximate adjusted profile statistics based on visited game lists.",
   "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.": "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.",
-  "Theoretical platinum: all obtainable trophies earned.": "Theoretical platinum: all obtainable trophies earned."
+  "Theoretical platinum: all obtainable trophies earned.": "Theoretical platinum: all obtainable trophies earned.",
+  "Trophy Hub: obtainable total first, original total in parentheses.": "Trophy Hub: obtainable total first, original total in parentheses.",
+  "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses."
 };
