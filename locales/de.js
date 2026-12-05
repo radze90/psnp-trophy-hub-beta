@@ -395,5 +395,9 @@ var __trophyDeckLocale_de = {
   "All obtainable trophies earned": "Alle erreichbaren Trophäen erspielt",
   "Obtainable trophies remaining": "Noch erreichbare Trophäen",
   "Adjusted progress": "Angepasster Fortschritt",
-  "Based on PSNP+ markings from the last visit. Status may change.": "Basierend auf den PSNP+-Markierungen beim letzten Besuch. Der Status kann sich ändern."
+  "Based on PSNP+ markings from the last visit. Status may change.": "Basierend auf den PSNP+-Markierungen beim letzten Besuch. Der Status kann sich ändern.",
+  "obtainable": "erreichbar",
+  "obtainable remaining": "noch erreichbar",
+  "Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.": "Erspielte / erreichbare Trophäen. Nur noch offene, nicht erreichbare Trophäen werden abgezogen.",
+  "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.": "Trophy Hub: erreichbarer Fortschritt. In Klammern: ursprünglicher PSNProfiles-Fortschritt."
 };

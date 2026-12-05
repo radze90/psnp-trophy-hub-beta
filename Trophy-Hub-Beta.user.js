@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.63
+// @version      1.0.65
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.63";
+const APP_VERSION = "1.0.65";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -3563,7 +3563,22 @@ function downloadGameCatalog() {
 
 
 // Cached per profile and trophy list. The data describes a visit, not a live API.
-const REACHABLE_PROGRESS_KEY = 'trophydeck.reachableProgress';
+const REACHABLE_PROGRESS_KEY = 'trophydeck.reachableProgress.data';
+const REACHABLE_PROGRESS_SETTING_KEY = 'trophydeck.reachableProgress';
+
+// Version 1.0.63 accidentally used the setting key for cached results.
+function migrateReachableProgressStorage() {
+    const raw = localStorage.getItem(REACHABLE_PROGRESS_SETTING_KEY);
+    if (!raw || raw === 'true' || raw === 'false') return;
+    try {
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        const current = readReachableProgress();
+        const merged = {...data, ...current};
+        localStorage.setItem(REACHABLE_PROGRESS_KEY, JSON.stringify(merged));
+        localStorage.setItem(REACHABLE_PROGRESS_SETTING_KEY, 'true');
+    } catch (_) { /* Leave unrecognized or unwritable data untouched. */ }
+}
 
 function reachablePageIdentity() {
     const match = location.pathname.match(/^\/trophies\/(\d+)-[^/]+\/([^/]+)\/?$/i);
@@ -3595,7 +3610,7 @@ function readReachableProgress() {
 }
 
 function collectReachableProgress() {
-    if (!enabled('trophydeck.reachableProgress')) return;
+    if (!enabled(REACHABLE_PROGRESS_SETTING_KEY)) return;
     const identity = reachablePageIdentity();
     if (!identity || new URLSearchParams(location.search).has('trophies')) return;
     const details = document.querySelector('#psnpp-unobtainable-trophies-details-container');
@@ -3621,8 +3636,19 @@ function collectReachableProgress() {
     try { localStorage.setItem(REACHABLE_PROGRESS_KEY, JSON.stringify(data)); } catch (_) {}
 }
 
+// Keep PSNProfiles' original bar and trophy count intact beneath our display.
+function clearReachableDisplay(row) {
+    row.querySelectorAll('.td-reachable-progress, .td-reachable-count, .td-reachable-overlay').forEach(element => element.remove());
+    row.querySelectorAll('.td-reachable-bar').forEach(element => element.classList.remove('td-reachable-bar'));
+}
+
+function reachablePercentage(value) {
+    const rounded = Math.round(value * 10) / 10;
+    return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + '%';
+}
+
 function updateReachableProgress() {
-    const active = enabled('trophydeck.reachableProgress');
+    const active = enabled(REACHABLE_PROGRESS_SETTING_KEY);
     const profile = profileInfo();
     const data = active && isGameProfile(profile) ? readReachableProgress() : {};
     document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
@@ -3632,24 +3658,58 @@ function updateReachableProgress() {
         let username = '';
         try { username = match ? decodeURIComponent(match[2]).toLowerCase() : ''; } catch (_) {}
         const result = match && data[username + ':' + match[1]];
-        let badge = row.querySelector('.td-reachable-progress');
-        if (!active || !profile || username !== profile.path.slice(1).toLowerCase() || !result) {
-            badge?.remove();
-            return;
-        }
         const info = link.closest('td');
-        if (!badge) { badge = make('div', null, 'td-reachable-progress'); info.append(badge); }
-        const countText = info.textContent.match(/(?:([\d,]+)\s+of\s+([\d,]+)|all\s+([\d,]+))\s+trophies/i);
+        const bar = row.querySelector('.trophy-count .progress-bar');
+        const trophyCount = bar?.closest('.trophy-count');
+        const originalLabel = bar?.querySelector(':scope > span:not(.td-reachable-overlay)');
+        const countLine = Array.from(info?.querySelectorAll('.small-info') || []).find(element => /(?:[\d,]+\s+of\s+[\d,]+|all\s+[\d,]+)\s+trophies/i.test(element.textContent));
+        const countText = countLine?.textContent.match(/(?:([\d,]+)\s+of\s+([\d,]+)|all\s+([\d,]+))\s+trophies/i);
         const earnedNow = countText ? Number((countText[1] || countText[3]).replace(/,/g, '')) : null;
         const totalNow = countText ? Number((countText[2] || countText[3]).replace(/,/g, '')) : null;
+        const valid = result && Number.isFinite(result.percent) && Number.isInteger(result.earned) && Number.isInteger(result.total) && Number.isInteger(result.remaining) && Number.isInteger(result.blocked);
+        if (!active || !profile || username !== profile.path.slice(1).toLowerCase() || !valid || !bar || !originalLabel || !countLine) {
+            clearReachableDisplay(row);
+            return;
+        }
+        // Remove the old version's large notice and restore stale data safely.
+        row.querySelectorAll('.td-reachable-progress').forEach(element => {
+            if (element.parentElement !== trophyCount) element.remove();
+        });
         const stale = earnedNow === null || earnedNow !== result.earned || totalNow !== result.total;
-        const text = stale ? t('Progress changed. Open the game to update.') :
-            (result.remaining === 0 ? t('All obtainable trophies earned') : t('Obtainable trophies remaining') + ': ' + result.remaining) +
-            ' · ' + t('Adjusted progress') + ': ' + result.percent.toFixed(2) + '%';
-        if (badge.textContent !== text) badge.textContent = text;
-        badge.classList.toggle('td-reachable-complete', !stale && result.remaining === 0);
-        badge.classList.toggle('td-reachable-stale', stale);
-        badge.title = t('Based on PSNP+ markings from the last visit. Status may change.');
+        if (stale) {
+            row.querySelectorAll('.td-reachable-count, .td-reachable-overlay').forEach(element => element.remove());
+            bar.classList.remove('td-reachable-bar');
+            let badge = trophyCount.querySelector('.td-reachable-progress');
+            if (!badge) { badge = make('div', null, 'td-reachable-progress td-reachable-stale'); trophyCount.append(badge); }
+            const text = t('Progress changed. Open the game to update.');
+            if (badge.textContent !== text) badge.textContent = text;
+            badge.classList.add('td-reachable-stale');
+            badge.classList.remove('td-reachable-complete');
+            return;
+        }
+        let count = row.querySelector('.td-reachable-count');
+        if (!count) { count = make('span', null, 'td-reachable-count'); countLine.append(count); }
+        const countLabel = ' · ' + result.earned + '/' + (result.earned + result.remaining) + ' ' + t('obtainable');
+        if (count.textContent !== countLabel) count.textContent = countLabel;
+        count.title = t('Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.');
+
+        let overlay = bar.querySelector('.td-reachable-overlay');
+        if (!overlay) { overlay = make('span', null, 'td-reachable-overlay'); bar.append(overlay); }
+        bar.classList.add('td-reachable-bar');
+        const original = originalLabel.textContent.trim();
+        const visiblePercent = result.remaining > 0 ? Math.min(result.percent, 99.9) : result.percent;
+        const label = reachablePercentage(visiblePercent) + ' (' + original + ')';
+        if (overlay.textContent !== label) overlay.textContent = label;
+        const width = Math.min(100, Math.max(0, result.percent)) + '%';
+        if (overlay.style.getPropertyValue('--td-reachable-width') !== width) overlay.style.setProperty('--td-reachable-width', width);
+        overlay.title = t('Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.');
+        let note = trophyCount.querySelector('.td-reachable-progress');
+        if (!note) { note = make('div', null, 'td-reachable-progress'); trophyCount.append(note); }
+        const noteText = result.remaining === 0 ? t('All obtainable trophies earned') : result.remaining + ' ' + t('obtainable remaining');
+        if (note.textContent !== noteText) note.textContent = noteText;
+        note.classList.remove('td-reachable-stale');
+        note.classList.toggle('td-reachable-complete', result.remaining === 0);
+        note.title = t('Based on PSNP+ markings from the last visit. Status may change.');
     });
 }
 
@@ -4652,12 +4712,17 @@ caption[data-td-pinned-header] { caption-side:top; text-align:left; padding:7px 
 #trophydeck-welcome .td-welcome-pin-badge { display:flex; align-items:center; justify-content:center; flex:none; width:25px; height:21px; border-radius:2px; color:white; background:var(--td-accent); }
 #trophydeck-welcome .td-welcome-pin-badge svg { width:14px; height:14px; }
 
-.td-reachable-progress { display:table; margin-top:4px; padding:2px 6px; border-left:3px solid var(--td-accent, #315c89); background:color-mix(in srgb, var(--td-accent, #315c89) 12%, white); color:#34414d; font-size:11px; line-height:1.35; }
-.td-reachable-progress.td-reachable-complete { border-color:#4c9850; background:#e9f5e8; color:#285f2e; }
-.td-reachable-progress.td-reachable-stale { border-color:#b48029; background:#fff3dc; color:#694b14; }
+/* Overlay the original PSNProfiles bar so disabling the feature restores it. */
+.td-reachable-count { color:var(--td-accent, #315c89); font-size:11px; white-space:nowrap; }
+.td-reachable-bar { position:relative; }
+.td-reachable-bar .td-reachable-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#fff; font-size:10px; font-weight:bold; line-height:1; text-shadow:0 1px 2px #20252b; background:linear-gradient(to right, var(--td-accent, #315c89) var(--td-reachable-width), #929ba3 var(--td-reachable-width)); z-index:1; }
+.td-reachable-progress { margin-top:3px; color:#64717a; font-size:10px; line-height:1.2; text-align:center; white-space:nowrap; }
+.td-reachable-progress.td-reachable-complete { color:#40814a; }
+.td-reachable-progress.td-reachable-stale { color:#9a6a1e; white-space:normal; }
 `;
     document.head.append(style);
 
+    migrateReachableProgressStorage();
     removeLegacyUsageData();
     applyTheme();
     collectGameCatalog();
