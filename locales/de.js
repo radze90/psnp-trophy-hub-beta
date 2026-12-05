@@ -388,5 +388,12 @@ var __trophyDeckLocale_de = {
   "Game data is not included in backups. Export it separately if you want to keep it.": "Spieldaten sind nicht im Backup enthalten. Exportiere sie separat, wenn du sie behalten möchtest.",
   "The backup contains your settings, notes, links, favorites, pins and cabinet. Importing replaces these saved settings and entries.": "Das Backup enthält deine Einstellungen, Notizen, Links, Favoriten, Pins und Cabinet-Einträge. Beim Import werden diese gespeicherten Einstellungen und Einträge ersetzt.",
   "Pin games on profiles": "Spiele auf Profilen anheften",
-  "Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them.": "Hefte Spiele auf deinem oder anderen Profilen an, damit sie oben in der Spieleliste stehen. Mit einem erneuten Klick auf den Pin löst du sie wieder."
+  "Pin games on your own or other profiles to keep them at the top of the game list. Use the pin button again to remove them.": "Hefte Spiele auf deinem oder anderen Profilen an, damit sie oben in der Spieleliste stehen. Mit einem erneuten Klick auf den Pin löst du sie wieder.",
+  "Show obtainable trophy progress": "Erreichbaren Trophäenfortschritt anzeigen",
+  "Shows obtainable trophies and adjusted progress for previously visited game lists. Requires PSNP+ trophy markings.": "Zeigt die noch erreichbaren Trophäen und den angepassten Fortschritt besuchter Spielelisten. Benötigt die Trophäenmarkierungen von PSNP+.",
+  "Progress changed. Open the game to update.": "Fortschritt geändert. Spiel zum Aktualisieren öffnen.",
+  "All obtainable trophies earned": "Alle erreichbaren Trophäen erspielt",
+  "Obtainable trophies remaining": "Noch erreichbare Trophäen",
+  "Adjusted progress": "Angepasster Fortschritt",
+  "Based on PSNP+ markings from the last visit. Status may change.": "Basierend auf den PSNP+-Markierungen beim letzten Besuch. Der Status kann sich ändern."
 };
