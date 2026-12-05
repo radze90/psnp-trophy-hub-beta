@@ -435,5 +435,11 @@ var __trophyDeckLocale_de = {
   "All profile games considered: No": "Alle Spiele des Profils berücksichtigt: Nein",
   "Last complete scan: {date}": "Letzter vollständig abgeschlossener Scan: {date}",
   "Never": "Noch keiner",
-  "Games considered: {count} / {total}": "Berücksichtigte Spiele: {count} / {total}"
+  "Games considered: {count} / {total}": "Berücksichtigte Spiele: {count} / {total}",
+  "Unfinished marked games found: {found}": "Gefundene, noch nicht abgeschlossene Spiele mit Warnhinweis: {found}",
+  "Visited marked games checked: {checked} / {found}": "Davon durch Aufrufen der Spielseite ausgewertet: {checked} / {found}",
+  "All profile games loaded: Yes": "Alle Profilspiele geladen: Ja",
+  "All profile games loaded: No": "Alle Profilspiele geladen: Nein",
+  "Last full game list loaded: {date}": "Zuletzt vollständig geladene Spieleliste: {date}",
+  "Open game lists to evaluate them.": "Öffne die Trophäenliste eines Spiels, um sie auszuwerten. Das vollständige Laden der Spieleliste wertet die einzelnen Trophäen nicht aus."
 };
