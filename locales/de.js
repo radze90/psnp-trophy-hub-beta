@@ -426,5 +426,14 @@ var __trophyDeckLocale_de = {
   "Adjusted completions tooltip": "Bereinigt abgeschlossene Spiele / Spiele, die wegen noch offener, nicht erreichbarer Trophäen nicht mehr vollständig abschließbar sind. Bereinigt abgeschlossen bedeutet: Alle noch erreichbaren Trophäen wurden erspielt.",
   "Checked affected candidates": "{checked} von {total} markierten Spielen geprüft.",
   "Full scan required for the total.": "Die Gesamtzahl ist erst nach vollständiger Prüfung bekannt.",
-  "Click to start the full scan.": "Klicken, um den vollständigen Scan zu starten."
+  "Click to start the full scan.": "Klicken, um den vollständigen Scan zu starten.",
+  "Adjusted completion": "BEREINIGTE COMPLETION",
+  "Adjusted completion estimate tooltip": "Näherungswert der Completion ohne noch offene, nicht erreichbare Trophäen aus den ausgewerteten Spielen.",
+  "Loaded games: {loaded} / {total}": "Geladene Spiele auf dieser Profilseite: {loaded} / {total}",
+  "Checked marked games: {checked} / {total}": "Ausgewertete markierte Spiele: {checked} / {total}",
+  "All profile games considered: Yes": "Alle Spiele des Profils berücksichtigt: Ja",
+  "All profile games considered: No": "Alle Spiele des Profils berücksichtigt: Nein",
+  "Last complete scan: {date}": "Letzter vollständig abgeschlossener Scan: {date}",
+  "Never": "Noch keiner",
+  "Games considered: {count} / {total}": "Berücksichtigte Spiele: {count} / {total}"
 };

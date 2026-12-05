@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.71
+// @version      1.0.73
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.71";
+const APP_VERSION = "1.0.73";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -49,7 +49,6 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
 }
 
 const features = [
-    { key: 'trophydeck.showReachableScanStat', label: t('Show affected games statistic'), defaultValue: true },
     { key: 'trophydeck.adjustedProfileStats', label: t('Show adjusted profile statistics'), defaultValue: false },
     { key: 'trophydeck.reachableProgress', label: t('Show obtainable trophy progress'), defaultValue: true },
     { key: 'trophydeck.hidePsnpVersion', label: t('Hide PSNP+ version label'), defaultValue: false },
@@ -188,7 +187,7 @@ function toggleControl(feature) {
     input.dataset.epicToggle = feature.key;
     const copy=make('span');
     copy.append(make('span',feature.label));
-    const descriptions={showReachableScanStat:t('Shows checked and affected games in the profile statistics and lets you start a scan.'),adjustedProfileStats:t('Shows approximate adjusted profile statistics based on visited game lists.'),reachableProgress:t('Shows obtainable trophies and adjusted progress for previously visited game lists. Requires PSNP+ trophy markings.'),pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs.")};
+    const descriptions={adjustedProfileStats:t('Shows approximate adjusted profile statistics based on visited game lists.'),reachableProgress:t('Shows obtainable trophies and adjusted progress for previously visited game lists. Requires PSNP+ trophy markings.'),pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs.")};
     const desc=descriptions[feature.key.replace('trophydeck.','')];
     if(desc){
         copy.append(make('small',desc,'td-setting-description'));
@@ -374,7 +373,7 @@ function openSettings() {
     // IDs remain stable when the display language changes.
     const categories = [
         ['language', 'Language', []],
-        ['profile', "Profile page", ['stickyNav', 'hideFlaggedBox', 'scrollButtons', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats', 'showReachableScanStat']],
+        ['profile', "Profile page", ['stickyNav', 'hideFlaggedBox', 'scrollButtons', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats']],
         ['deck', 'Trophy Deck', ['showRail']],
         ['blocks', "Deck sections", ['showAccountLinks', 'showStats', 'showLinks', 'showNote', 'globalNote', 'customLinks', 'favorites', 'cabinet', 'cabinetNames']],
         ['notes', "Game notes", ['gameNotes', 'noteWrap']],
@@ -3658,6 +3657,11 @@ function clearReachableDisplay(row) {
     row.querySelectorAll('.td-reachable-native-gold').forEach(element => element.classList.remove('td-reachable-native-gold'));
 }
 
+// A known marker alone does not affect a player who already earned it.
+function shouldAdjustReachableProgress(result) {
+    return !!result && Number.isInteger(result.blocked) && result.blocked > 0;
+}
+
 function reachablePercentage(value) {
     const rounded = Math.round(value * 10) / 10;
     return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + '%';
@@ -3719,6 +3723,10 @@ function updateReachableProgress() {
             return;
         }
         if (typeof result.baseComplete === 'boolean') row.querySelector('.td-reachable-pending')?.remove();
+        if (!shouldAdjustReachableProgress(result)) {
+            clearReachableDisplay(row);
+            return;
+        }
         let count = row.querySelector('.td-reachable-count');
         const totals = countLine.querySelectorAll('b');
         const totalElement = totals.length > 1 ? totals[1] : null;
@@ -3743,6 +3751,14 @@ function updateReachableProgress() {
         const visiblePercent = result.remaining > 0 ? Math.min(result.percent, 99.9) : result.percent;
         const label = reachablePercentage(visiblePercent) + ' (' + original + ')';
         if (overlay.textContent !== label) overlay.textContent = label;
+        // Reuse the site's actual bar colours, including other active themes.
+        const nativeFill = bar.querySelector(':scope > div');
+        if (nativeFill && result.remaining > 0) {
+            const fill = window.getComputedStyle(nativeFill).backgroundColor;
+            const track = window.getComputedStyle(bar).backgroundColor;
+            if (fill && overlay.style.getPropertyValue('--td-original-fill') !== fill) overlay.style.setProperty('--td-original-fill', fill);
+            if (track && overlay.style.getPropertyValue('--td-original-track') !== track) overlay.style.setProperty('--td-original-track', track);
+        }
         const width = Math.min(100, Math.max(0, result.percent)) + '%';
         if (overlay.style.getPropertyValue('--td-reachable-width') !== width) overlay.style.setProperty('--td-reachable-width', width);
         overlay.title = t('Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.');
@@ -3805,8 +3821,8 @@ function updateReachableProgress() {
             if (icon && icon.classList.contains('td-reachable-native-gold') !== gold) icon.classList.toggle('td-reachable-native-gold', gold);
         });
     }
-    updateAdjustedProfileStats(profile, data);
-    updateReachableScanSummary(profile, active && isGameProfile(profile) ? data : readReachableProgress());
+    const adjusted = updateAdjustedProfileStats(profile, data);
+    updateReachableScanSummary(profile, active && isGameProfile(profile) ? data : readReachableProgress(), adjusted);
 }
 
 // Global correction covers visited lists only. The percentage is an estimate
@@ -3879,12 +3895,14 @@ function updateAdjustedProfileStats(profile, data) {
     const bronze = Number(document.querySelector('#user-bar li.bronze')?.textContent.trim().replace(/,/g, ''));
     const earnedPoints = gold * 90 + silver * 30 + bronze * 15;
     let adjusted = '';
+    if (completion > 0 && completion <= 100 && totals.blockedPoints === 0 && totals.missingPoints === 0) adjusted = '≈' + completion.toFixed(2) + '%';
     if (completion > 0 && completion <= 100 && Number.isFinite(earnedPoints) && earnedPoints > 0 && totals.blockedPoints > 0) {
         const estimatedTotal = earnedPoints / (completion / 100);
         const adjustedTotal = estimatedTotal - totals.blockedPoints;
-        if (adjustedTotal >= earnedPoints) adjusted = '≈' + (100 * earnedPoints / adjustedTotal).toFixed(2) + '% (' + completion.toFixed(2) + '%)';
+        if (adjustedTotal >= earnedPoints) adjusted = '≈' + (100 * earnedPoints / adjustedTotal).toFixed(2) + '%';
     }
-    add('Completion', adjusted);
+    add('Completion', ''); // Restore the original PSNProfiles value.
+    return adjusted || null;
 }
 
 // A full scan is initiated only by the player. It reads the local markings and
@@ -3976,7 +3994,10 @@ async function startReachableScan(profile) {
             if (consecutiveFailures >= 3) { failures += affected.length - i - 1; break; }
             if (i + 1 < affected.length) await new Promise(resolve => setTimeout(resolve, 1000));
         }
-        localStorage.setItem(reachableScanKey(profile), JSON.stringify({ids:affected.map(game => game.id), allIds:Array.from(rows.keys()), totalGames:total, startedAt, checkedAt:Date.now()}));
+        let previous; try { previous = JSON.parse(localStorage.getItem(reachableScanKey(profile)) || 'null'); } catch (_) {}
+        const finishedAt = Date.now();
+        const signatures = Object.fromEntries(affected.map(game => [game.id, JSON.stringify(index[game.id])]));
+        localStorage.setItem(reachableScanKey(profile), JSON.stringify({ids:affected.map(game => game.id), allIds:Array.from(rows.keys()), signatures, totalGames:total, startedAt, checkedAt:finishedAt, lastCompleteAt:failures ? previous?.lastCompleteAt || null : finishedAt}));
         reachableScanMessage = failures ? t('Scan finished with incomplete games') + ': ' + failures : t('Scan complete');
     } catch (error) {
         reachableScanMessage = error.message || t('Scan failed');
@@ -3998,9 +4019,23 @@ function summarizeCleanCompletions(records) {
     return {completed, affected};
 }
 
-function updateReachableScanSummary(profile, data) {
+const originalScanStatTitles = new WeakMap();
+function restoreProfileScanTooltips() {
+    document.querySelectorAll('.td-scan-tooltip-active').forEach(stat => {
+        const previous = originalScanStatTitles.get(stat);
+        if (previous === null || previous === undefined) stat.removeAttribute('title');
+        else stat.setAttribute('title', previous);
+        stat.classList.remove('td-scan-tooltip-active');
+    });
+}
+function countConsideredProfileGames(loadedIds, checkedIds, index) {
+    const considered = new Set(checkedIds);
+    if (index) loadedIds.forEach(id => { if (!Array.isArray(index[id])) considered.add(id); });
+    return considered.size;
+}
+function updateReachableScanSummary(profile, data, adjusted) {
     const previous = document.querySelector('.td-reachable-scan-summary');
-    if (!profile || !isGameProfile(profile) || !enabled('trophydeck.showReachableScanStat')) { previous?.remove(); return; }
+    if (!profile || !isGameProfile(profile) || !enabled('trophydeck.adjustedProfileStats') || !enabled(REACHABLE_PROGRESS_SETTING_KEY)) { previous?.remove(); restoreProfileScanTooltips(); return; }
     const completion = Array.from(profile.stats.querySelectorAll('.stat')).find(stat => stat.querySelector('span')?.textContent.trim() === 'Completion');
     if (!completion) return;
     let manifest; try { manifest = JSON.parse(localStorage.getItem(reachableScanKey(profile)) || 'null'); } catch (_) {}
@@ -4008,7 +4043,8 @@ function updateReachableScanSummary(profile, data) {
     const totalText = Array.from(totalStat?.childNodes || []).filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim();
     const index = readUnobtainableIndex();
     const indexedIds = manifest && index && Array.isArray(manifest.allIds) ? manifest.allIds.filter(id => Array.isArray(index[id])).sort() : null;
-    const isCurrent = !!(manifest && Array.isArray(manifest.ids) && indexedIds && manifest.totalGames === Number(totalText.replace(/,/g, '')) && JSON.stringify(indexedIds) === JSON.stringify([...manifest.ids].sort()));
+    const signaturesMatch = !!(manifest?.signatures && indexedIds?.every(id => manifest.signatures[id] === JSON.stringify(index[id])));
+    const isCurrent = !!(manifest && Array.isArray(manifest.ids) && indexedIds && signaturesMatch && manifest.totalGames === Number(totalText.replace(/,/g, '')) && JSON.stringify(indexedIds) === JSON.stringify([...manifest.ids].sort()));
     const prefix = profile.path.slice(1).toLowerCase() + ':';
     const staleIds = new Set();
     document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
@@ -4021,38 +4057,55 @@ function updateReachableScanSummary(profile, data) {
     const candidateIds = isCurrent ? manifest.ids : Object.keys(data)
         .filter(key => key.startsWith(prefix) && (!index || Array.isArray(index[key.slice(prefix.length)])))
         .map(key => key.slice(prefix.length));
-    const records = candidateIds.map(id => {
+    const checkedIds = candidateIds.filter(id => {
         const record = data[prefix + id];
-        if (staleIds.has(id) || !record || typeof record.baseComplete !== 'boolean') return null;
-        if (isCurrent && !(Number(record.checkedAt) >= Number(manifest.startedAt || manifest.checkedAt))) return null;
-        if (!Number.isInteger(record.earned) || !Number.isInteger(record.total) || !Number.isInteger(record.remaining) || !Number.isInteger(record.blocked) || record.earned + record.remaining + record.blocked !== record.total) return null;
-        return record;
-    }).filter(Boolean);
-    const coverage = summarizeCleanCompletions(records);
-    const allChecked = isCurrent && records.length === manifest.ids.length;
-    const total = allChecked ? String(coverage.affected) : '?';
+        if (staleIds.has(id) || !record || typeof record.baseComplete !== 'boolean') return false;
+        if (isCurrent && !(Number(record.checkedAt) >= Number(manifest.startedAt || manifest.checkedAt))) return false;
+        if (!Number.isInteger(record.earned) || !Number.isInteger(record.total) || !Number.isInteger(record.remaining) || !Number.isInteger(record.blocked) || record.earned + record.remaining + record.blocked !== record.total) return false;
+        return true;
+    });
+    const allChecked = !!(isCurrent && checkedIds.length === manifest.ids.length);
+    const loadedIds = Array.from(reachableProfileRows(profile).keys());
+    const loaded = loadedIds.length;
+    const considered = allChecked ? manifest.allIds.length : countConsideredProfileGames(loadedIds, checkedIds, index);
+    const totalGames = Number(totalText.replace(/,/g, ''));
+    const lastComplete = manifest?.lastCompleteAt ? new Date(manifest.lastCompleteAt).toLocaleString() : t('Never');
     let summary = previous;
     if (!summary) {
         summary = make('div', null, 'stat grow td-reachable-scan-summary');
         const button = make('button', null, 'td-reachable-scan-button');
         button.type = 'button';
         button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); startReachableScan(profile); });
-        summary.append(button, make('span', t('Adjusted completions'), 'td-reachable-scan-label'));
+        summary.append(button, make('span', t('Adjusted completion'), 'td-reachable-scan-label'));
         completion.after(summary);
     }
     const button = summary.querySelector('.td-reachable-scan-button');
-    const text = reachableScanRunning ? (reachableScanCounter || '…') : coverage.completed + ' / ' + total;
+    const label = summary.querySelector('.td-reachable-scan-label');
+    if (label && label.textContent !== t('Adjusted completion')) label.textContent = t('Adjusted completion');
+    const text = reachableScanRunning ? (reachableScanCounter || '…') : (adjusted || '—');
     if (button.textContent !== text) button.textContent = text;
     button.disabled = reachableScanRunning;
-    const checkedInfo = isCurrent ? t('Checked affected candidates').replace('{checked}', String(records.length)).replace('{total}', String(manifest.ids.length)) : t('Full scan required for the total.');
-    const tooltip = t('Adjusted completions tooltip') + '\n' + checkedInfo + '\n' + t('Click to start the full scan.') + (reachableScanMessage ? '\n' + reachableScanMessage : '');
+    const gameTotal = Number.isFinite(totalGames) ? String(totalGames) : '?';
+    const loadedInfo = t('Loaded games: {loaded} / {total}').replace('{loaded}', String(loaded)).replace('{total}', gameTotal);
+    const checkedInfo = t('Checked marked games: {checked} / {total}').replace('{checked}', String(checkedIds.length)).replace('{total}', isCurrent ? String(manifest.ids.length) : '?');
+    const consideredInfo = t('Games considered: {count} / {total}').replace('{count}', String(considered)).replace('{total}', gameTotal);
+    const completeInfo = allChecked ? t('All profile games considered: Yes') : t('All profile games considered: No');
+    const lastInfo = t('Last complete scan: {date}').replace('{date}', lastComplete);
+    const tooltip = [t('Adjusted completion estimate tooltip'), loadedInfo, consideredInfo, checkedInfo, completeInfo, lastInfo, t('Click to start the full scan.'), reachableScanMessage].filter(Boolean).join('\n');
     if (button.title !== tooltip) button.title = tooltip;
     if (summary.title !== tooltip) summary.title = tooltip;
+    profile.stats.querySelectorAll('.stat:not(.td-reachable-scan-summary)').forEach(stat => {
+        if (!stat.classList.contains('td-scan-tooltip-active')) {
+            originalScanStatTitles.set(stat, stat.getAttribute('title'));
+            stat.classList.add('td-scan-tooltip-active');
+        }
+        if (stat.title !== tooltip) stat.title = tooltip;
+    });
 }
 
 
 const quickSettingGroups = [
-    ['profile', 'Profile page', ['hideFlaggedBox', 'stickyNav', 'scrollButtons', 'cabinet', 'cabinetNames', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats', 'showReachableScanStat']],
+    ['profile', 'Profile page', ['hideFlaggedBox', 'stickyNav', 'scrollButtons', 'cabinet', 'cabinetNames', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats']],
     ['deck', 'Deck sections', ['showAccountLinks', 'showStats', 'showLinks', 'showNote', 'globalNote', 'customLinks', 'favorites']],
     ['notes', 'Game notes', ['gameNotes', 'noteWrap']],
     ['appearance', 'Colors', ['psnpColors']]
@@ -5052,7 +5105,7 @@ caption[data-td-pinned-header] { caption-side:top; text-align:left; padding:7px 
 /* Overlay the original PSNProfiles bar so disabling the feature restores it. */
 .td-reachable-count { color:var(--td-accent, #315c89); font-size:11px; white-space:nowrap; }
 .td-reachable-bar { position:relative; }
-.td-reachable-bar .td-reachable-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#fff; font-size:10px; font-weight:bold; line-height:1; text-shadow:0 1px 2px #20252b; background:linear-gradient(to right, var(--td-accent, #315c89) var(--td-reachable-width), #929ba3 var(--td-reachable-width)); z-index:1; }
+.td-reachable-bar .td-reachable-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#fff; font-size:10px; font-weight:bold; line-height:1; text-shadow:0 1px 2px #20252b; background:linear-gradient(to right, var(--td-original-fill, #336291) var(--td-reachable-width), var(--td-original-track, #bababa) var(--td-reachable-width)); z-index:1; }
 .td-reachable-progress { margin-top:3px; color:#64717a; font-size:10px; line-height:1.2; text-align:center; white-space:nowrap; }
 .td-reachable-progress.td-reachable-complete { color:#98721e; }
 .td-reachable-progress.td-reachable-stale { color:#9a6a1e; white-space:normal; }

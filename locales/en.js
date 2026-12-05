@@ -426,5 +426,14 @@ var __trophyDeckLocale_en = {
   "Adjusted completions tooltip": "Adjusted completions / games that cannot be fully completed because they have locked unobtainable trophies. Adjusted completion means all obtainable trophies have been earned.",
   "Checked affected candidates": "{checked} of {total} marked games checked.",
   "Full scan required for the total.": "The total is known only after a complete check.",
-  "Click to start the full scan.": "Click to start the full scan."
+  "Click to start the full scan.": "Click to start the full scan.",
+  "Adjusted completion": "ADJUSTED COMPLETION",
+  "Adjusted completion estimate tooltip": "Estimated completion excluding locked unobtainable trophies from checked games.",
+  "Loaded games: {loaded} / {total}": "Games loaded on this profile page: {loaded} / {total}",
+  "Checked marked games: {checked} / {total}": "Checked marked games: {checked} / {total}",
+  "All profile games considered: Yes": "All profile games considered: Yes",
+  "All profile games considered: No": "All profile games considered: No",
+  "Last complete scan: {date}": "Last successfully completed full scan: {date}",
+  "Never": "None yet",
+  "Games considered: {count} / {total}": "Games considered: {count} / {total}"
 };
