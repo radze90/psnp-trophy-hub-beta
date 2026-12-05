@@ -399,5 +399,9 @@ var __trophyDeckLocale_en = {
   "obtainable": "obtainable",
   "obtainable remaining": "obtainable remaining",
   "Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.": "Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.",
-  "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.": "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress."
+  "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.": "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.",
+  "Show adjusted profile statistics": "Show adjusted profile statistics",
+  "Shows approximate adjusted profile statistics based on visited game lists.": "Shows approximate adjusted profile statistics based on visited game lists.",
+  "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.": "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.",
+  "Theoretical platinum: all obtainable trophies earned.": "Theoretical platinum: all obtainable trophies earned."
 };

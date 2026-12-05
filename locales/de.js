@@ -399,5 +399,9 @@ var __trophyDeckLocale_de = {
   "obtainable": "erreichbar",
   "obtainable remaining": "noch erreichbar",
   "Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.": "Erspielte / erreichbare Trophäen. Nur noch offene, nicht erreichbare Trophäen werden abgezogen.",
-  "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.": "Trophy Hub: erreichbarer Fortschritt. In Klammern: ursprünglicher PSNProfiles-Fortschritt."
+  "Trophy Hub: obtainable progress. In parentheses: original PSNProfiles progress.": "Trophy Hub: erreichbarer Fortschritt. In Klammern: ursprünglicher PSNProfiles-Fortschritt.",
+  "Show adjusted profile statistics": "Angepasste Profilstatistik anzeigen",
+  "Shows approximate adjusted profile statistics based on visited game lists.": "Zeigt die ungefähr angepasste Profilstatistik anhand bereits besuchter Spielelisten.",
+  "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.": "Trophy-Hub-Näherung anhand besuchter Spiele. Der ursprüngliche PSNProfiles-Wert steht darüber.",
+  "Theoretical platinum: all obtainable trophies earned.": "Theoretische Platin: Alle erreichbaren Trophäen erspielt."
 };

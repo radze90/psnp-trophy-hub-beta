@@ -3,7 +3,7 @@
 // @namespace    trophydeck.local
 // @updateURL    https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
 // @downloadURL  https://raw.githubusercontent.com/radze90/psnp-trophy-hub-beta/main/Trophy-Hub-Beta.user.js
-// @version      1.0.65
+// @version      1.0.66
 // @description  Enhancements for PSNProfiles and PSNP+
 // @match        https://psnprofiles.com/*
 // @run-at       document-start
@@ -19,7 +19,7 @@
 // Translation catalogs are loaded separately by Tampermonkey using @require.
 const translations = {"de": __trophyDeckLocale_de, "en": __trophyDeckLocale_en};
 const languageOptions = [["de","Deutsch"],["en","English"]];
-const APP_VERSION = "1.0.65";
+const APP_VERSION = "1.0.66";
 
 function getLanguage() {
     const saved = localStorage.getItem('trophydeck.language');
@@ -49,6 +49,7 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
 }
 
 const features = [
+    { key: 'trophydeck.adjustedProfileStats', label: t('Show adjusted profile statistics'), defaultValue: false },
     { key: 'trophydeck.reachableProgress', label: t('Show obtainable trophy progress'), defaultValue: true },
     { key: 'trophydeck.hidePsnpVersion', label: t('Hide PSNP+ version label'), defaultValue: false },
     { key: 'trophydeck.hideFlaggedBox', label: t("Hide flagged notice"), defaultValue: true },
@@ -186,7 +187,7 @@ function toggleControl(feature) {
     input.dataset.epicToggle = feature.key;
     const copy=make('span');
     copy.append(make('span',feature.label));
-    const descriptions={reachableProgress:t('Shows obtainable trophies and adjusted progress for previously visited game lists. Requires PSNP+ trophy markings.'),pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs.")};
+    const descriptions={adjustedProfileStats:t('Shows approximate adjusted profile statistics based on visited game lists.'),reachableProgress:t('Shows obtainable trophies and adjusted progress for previously visited game lists. Requires PSNP+ trophy markings.'),pinGames:t('Pin games to the top of any profile game list.'),hidePsnpVersion:t('Hides the PSNP+ version below the site logo.'),showAccountLinks:t('Links to your own profile and account pages.'),hideFlaggedBox:t("Hides the leaderboard notice on profile pages."),showRail:t("Shows Trophy Deck as a collapsible sidebar."),showStats:t("Calculates additional profile statistics."),showLinks:t("Provides preset views of the game list."),showNote:t("A note for the profile currently displayed."),globalNote:t("The same note on every page."),favorites:t("Saves profile links as favorites."),cabinet:t("Use the star in the profile game list to save games to the cabinet."),cabinetNames:t("Shows shortened game names below covers."),scrollButtons:t("Adds a scroll-to-bottom button next to the scroll-to-top button."),customLinks:t("Manage your own links and categories."),gameNotes:t("Shows the same game note across profiles on this browser."),noteWrap:t("Displays long game notes over multiple lines."),stickyNav:t("Keeps the profile navigation with Profile, Trophy Log and Stats visible while scrolling."),psnpColors:t("Applies the selected theme to page headers and dialogs.")};
     const desc=descriptions[feature.key.replace('trophydeck.','')];
     if(desc){
         copy.append(make('small',desc,'td-setting-description'));
@@ -372,7 +373,7 @@ function openSettings() {
     // IDs remain stable when the display language changes.
     const categories = [
         ['language', 'Language', []],
-        ['profile', "Profile page", ['stickyNav', 'hideFlaggedBox', 'scrollButtons', 'hidePsnpVersion', 'pinGames', 'reachableProgress']],
+        ['profile', "Profile page", ['stickyNav', 'hideFlaggedBox', 'scrollButtons', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats']],
         ['deck', 'Trophy Deck', ['showRail']],
         ['blocks', "Deck sections", ['showAccountLinks', 'showStats', 'showLinks', 'showNote', 'globalNote', 'customLinks', 'favorites', 'cabinet', 'cabinetNames']],
         ['notes', "Game notes", ['gameNotes', 'noteWrap']],
@@ -3589,9 +3590,12 @@ function reachablePageIdentity() {
 
 function calculateReachableProgress(trophies) {
     const weights = {bronze:15, silver:30, gold:90, platinum:0};
-    let earned = 0, remaining = 0, blocked = 0, earnedPoints = 0, possiblePoints = 0;
+    let earned = 0, remaining = 0, blocked = 0, blockedPoints = 0, earnedPoints = 0, possiblePoints = 0;
+    let hasPlatinum = false, platinumEarned = false;
     for (const trophy of trophies) {
         if (!(trophy.grade in weights) || !['earned', 'unearned'].includes(trophy.status)) return null;
+        if (trophy.grade === 'platinum') { hasPlatinum = true; platinumEarned = trophy.status === 'earned'; }
+        if (trophy.status === 'unearned' && trophy.blocked) blockedPoints += weights[trophy.grade];
         if (trophy.status === 'earned') earned++;
         else if (trophy.blocked) blocked++;
         else remaining++;
@@ -3599,7 +3603,7 @@ function calculateReachableProgress(trophies) {
         if (trophy.status === 'earned' || !trophy.blocked) possiblePoints += weights[trophy.grade];
     }
     if (!possiblePoints) return null;
-    return {earned, total:trophies.length, remaining, blocked, percent:100 * earnedPoints / possiblePoints};
+    return {earned, total:trophies.length, remaining, blocked, blockedPoints, hasPlatinum, platinumEarned, percent:100 * earnedPoints / possiblePoints};
 }
 
 function readReachableProgress() {
@@ -3634,12 +3638,13 @@ function collectReachableProgress() {
     const data = readReachableProgress();
     data[identity.profile + ':' + identity.id] = {...result, checkedAt:Date.now()};
     try { localStorage.setItem(REACHABLE_PROGRESS_KEY, JSON.stringify(data)); } catch (_) {}
+    updateReachableProgress();
 }
 
 // Keep PSNProfiles' original bar and trophy count intact beneath our display.
 function clearReachableDisplay(row) {
-    row.querySelectorAll('.td-reachable-progress, .td-reachable-count, .td-reachable-overlay').forEach(element => element.remove());
-    row.querySelectorAll('.td-reachable-bar').forEach(element => element.classList.remove('td-reachable-bar'));
+    row.querySelectorAll('.td-reachable-progress, .td-reachable-count, .td-reachable-overlay, .td-reachable-medal').forEach(element => element.remove());
+    row.querySelectorAll('.td-reachable-bar').forEach(element => element.classList.remove('td-reachable-bar', 'td-reachable-gold'));
 }
 
 function reachablePercentage(value) {
@@ -3651,23 +3656,18 @@ function updateReachableProgress() {
     const active = enabled(REACHABLE_PROGRESS_SETTING_KEY);
     const profile = profileInfo();
     const data = active && isGameProfile(profile) ? readReachableProgress() : {};
-    document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
-        const link = row.querySelector('a.title[href*="/trophies/"]');
-        if (!link) return;
-        const match = new URL(link.href, location.href).pathname.match(/^\/trophies\/(\d+)-[^/]+\/([^/]+)\/?$/i);
-        let username = '';
-        try { username = match ? decodeURIComponent(match[2]).toLowerCase() : ''; } catch (_) {}
-        const result = match && data[username + ':' + match[1]];
-        const info = link.closest('td');
+    const renderRow = (row, info, result) => {
         const bar = row.querySelector('.trophy-count .progress-bar');
         const trophyCount = bar?.closest('.trophy-count');
         const originalLabel = bar?.querySelector(':scope > span:not(.td-reachable-overlay)');
         const countLine = Array.from(info?.querySelectorAll('.small-info') || []).find(element => /(?:[\d,]+\s+of\s+[\d,]+|all\s+[\d,]+)\s+trophies/i.test(element.textContent));
-        const countText = countLine?.textContent.match(/(?:([\d,]+)\s+of\s+([\d,]+)|all\s+([\d,]+))\s+trophies/i);
+        const countClone = countLine?.cloneNode(true);
+        countClone?.querySelectorAll('.td-reachable-count').forEach(element => element.remove());
+        const countText = countClone?.textContent.match(/(?:([\d,]+)\s+of\s+([\d,]+)|all\s+([\d,]+))\s+trophies/i);
         const earnedNow = countText ? Number((countText[1] || countText[3]).replace(/,/g, '')) : null;
         const totalNow = countText ? Number((countText[2] || countText[3]).replace(/,/g, '')) : null;
         const valid = result && Number.isFinite(result.percent) && Number.isInteger(result.earned) && Number.isInteger(result.total) && Number.isInteger(result.remaining) && Number.isInteger(result.blocked);
-        if (!active || !profile || username !== profile.path.slice(1).toLowerCase() || !valid || !bar || !originalLabel || !countLine) {
+        if (!active || !valid || !bar || !originalLabel || !countLine) {
             clearReachableDisplay(row);
             return;
         }
@@ -3677,25 +3677,26 @@ function updateReachableProgress() {
         });
         const stale = earnedNow === null || earnedNow !== result.earned || totalNow !== result.total;
         if (stale) {
-            row.querySelectorAll('.td-reachable-count, .td-reachable-overlay').forEach(element => element.remove());
-            bar.classList.remove('td-reachable-bar');
+            row.querySelectorAll('.td-reachable-count, .td-reachable-overlay, .td-reachable-medal').forEach(element => element.remove());
+            if (bar.classList.contains('td-reachable-bar')) bar.classList.remove('td-reachable-bar', 'td-reachable-gold');
             let badge = trophyCount.querySelector('.td-reachable-progress');
             if (!badge) { badge = make('div', null, 'td-reachable-progress td-reachable-stale'); trophyCount.append(badge); }
             const text = t('Progress changed. Open the game to update.');
             if (badge.textContent !== text) badge.textContent = text;
-            badge.classList.add('td-reachable-stale');
-            badge.classList.remove('td-reachable-complete');
+            if (!badge.classList.contains('td-reachable-stale')) badge.classList.add('td-reachable-stale');
+            if (badge.classList.contains('td-reachable-complete')) badge.classList.remove('td-reachable-complete');
             return;
         }
         let count = row.querySelector('.td-reachable-count');
-        if (!count) { count = make('span', null, 'td-reachable-count'); countLine.append(count); }
-        const countLabel = ' · ' + result.earned + '/' + (result.earned + result.remaining) + ' ' + t('obtainable');
+        if (!count) { count = make('span', null, 'td-reachable-count'); const totals = countLine.querySelectorAll('b'); if (totals.length > 1) totals[1].after(count); else countLine.append(count); }
+        const countLabel = result.blocked ? ' (−' + result.blocked + ')' : ''; 
         if (count.textContent !== countLabel) count.textContent = countLabel;
         count.title = t('Earned / obtainable trophies. Unobtainable trophies are excluded only if still locked.');
 
         let overlay = bar.querySelector('.td-reachable-overlay');
         if (!overlay) { overlay = make('span', null, 'td-reachable-overlay'); bar.append(overlay); }
-        bar.classList.add('td-reachable-bar');
+        if (!bar.classList.contains('td-reachable-bar')) bar.classList.add('td-reachable-bar');
+        if (bar.classList.contains('td-reachable-gold') !== (result.remaining === 0)) bar.classList.toggle('td-reachable-gold', result.remaining === 0);
         const original = originalLabel.textContent.trim();
         const visiblePercent = result.remaining > 0 ? Math.min(result.percent, 99.9) : result.percent;
         const label = reachablePercentage(visiblePercent) + ' (' + original + ')';
@@ -3707,15 +3708,113 @@ function updateReachableProgress() {
         if (!note) { note = make('div', null, 'td-reachable-progress'); trophyCount.append(note); }
         const noteText = result.remaining === 0 ? t('All obtainable trophies earned') : result.remaining + ' ' + t('obtainable remaining');
         if (note.textContent !== noteText) note.textContent = noteText;
-        note.classList.remove('td-reachable-stale');
-        note.classList.toggle('td-reachable-complete', result.remaining === 0);
+        if (note.classList.contains('td-reachable-stale')) note.classList.remove('td-reachable-stale');
+        if (note.classList.contains('td-reachable-complete') !== (result.remaining === 0)) note.classList.toggle('td-reachable-complete', result.remaining === 0);
         note.title = t('Based on PSNP+ markings from the last visit. Status may change.');
+        const medalHost = row.querySelector('.completion-status') || (row.querySelector('img[src*="platinum-icon"]')?.parentElement);
+        const medalNeeded = result.remaining === 0 && result.blocked > 0 && result.earned < result.total && result.hasPlatinum !== undefined && !result.platinumEarned;
+        let medal = row.querySelector('.td-reachable-medal');
+        if (!medalNeeded || !medalHost) { medal?.remove(); }
+        else {
+            if (!medal) { medal = make('span', null, 'td-reachable-medal'); medalHost.append(medal); }
+            const symbol = result.hasPlatinum ? 'platinum' : 'check';
+            if (medal.dataset.symbol !== symbol) {
+                medal.dataset.symbol = symbol;
+                medal.innerHTML = result.hasPlatinum ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h4v2c0 3-2 5-5 5.4A5 5 0 0 1 13 15v3h3v2H8v-2h3v-3a5 5 0 0 1-3-2.6C5 12 3 10 3 7V5h4V3zm10 4v3.2c1.3-.4 2-1.4 2-3.2h-2zM5 7c0 1.8.7 2.8 2 3.2V7H5z"/></svg>' : '✓';
+            }
+            medal.title = result.hasPlatinum ? t('Theoretical platinum: all obtainable trophies earned.') : t('All obtainable trophies earned.');
+        }
+    };
+    document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
+        const link = row.querySelector('a.title[href*="/trophies/"]');
+        if (!link) return;
+        const match = new URL(link.href, location.href).pathname.match(/^\/trophies\/(\d+)-[^/]+\/([^/]+)\/?$/i);
+        let username = '';
+        try { username = match ? decodeURIComponent(match[2]).toLowerCase() : ''; } catch (_) {}
+        renderRow(row, link.closest('td'), profile && username === profile.path.slice(1).toLowerCase() ? data[username + ':' + match[1]] : null);
     });
+    const identity = reachablePageIdentity();
+    if (identity) {
+        const allData = readReachableProgress();
+        const row = Array.from(document.querySelectorAll('#content table.box tr')).find(item => item.querySelector('.small-info') && item.querySelector('.trophy-count .progress-bar') && item.querySelector('a.title'));
+        if (row) renderRow(row, row.querySelector('.small-info')?.closest('td'), allData[identity.profile + ':' + identity.id]);
+    }
+    updateAdjustedProfileStats(profile, data);
+}
+
+// Global correction covers visited lists only. The percentage is an estimate
+// because PSNProfiles exposes its overall completion rounded to two decimals.
+function summarizeReachableAdjustments(records) {
+    let blocked = 0, blockedPoints = 0, completed = 0, missingPoints = 0;
+    for (const result of records) {
+        if (!result || !Number.isInteger(result.earned) || result.earned <= 0 || !Number.isInteger(result.total) || !Number.isInteger(result.blocked) || !Number.isInteger(result.remaining) || result.earned + result.blocked + result.remaining !== result.total) continue;
+        blocked += result.blocked;
+        if (result.blocked > 0 && result.remaining === 0 && result.earned < result.total) completed++;
+        if (Number.isFinite(result.blockedPoints) && result.blockedPoints >= 0) blockedPoints += result.blockedPoints;
+        else if (result.blocked) missingPoints++;
+    }
+    return {blocked, blockedPoints, completed, missingPoints};
+}
+
+function updateAdjustedProfileStats(profile, data) {
+    const clear = () => document.querySelectorAll('.td-adjusted-stat').forEach(element => element.remove());
+    if (!profile || !isGameProfile(profile) || !enabled('trophydeck.adjustedProfileStats') || !enabled(REACHABLE_PROGRESS_SETTING_KEY)) { clear(); return; }
+    const prefix = profile.path.slice(1).toLowerCase() + ':';
+    const records = Object.entries(data).filter(([key]) => key.startsWith(prefix)).map(([,value]) => value);
+    // Do not include an entry if a visible game row shows a different snapshot.
+    const invalid = new Set();
+    document.querySelectorAll('#gamesTable tr, #search-results tr').forEach(row => {
+        const link = row.querySelector('a.title[href*="/trophies/"]');
+        const match = link && new URL(link.href, location.href).pathname.match(/^\/trophies\/(\d+)-[^/]+\/([^/]+)\/?$/i);
+        if (!match) return;
+        let username; try { username = decodeURIComponent(match[2]).toLowerCase(); } catch (_) { return; }
+        const key = username + ':' + match[1];
+        const record = data[key];
+        if (!record) return;
+        const copy = link.closest('td')?.cloneNode(true);
+        copy?.querySelectorAll('.td-reachable-count').forEach(element => element.remove());
+        const text = copy?.textContent || '';
+        const count = text.match(/(?:([\d,]+)\s+of\s+([\d,]+)|all\s+([\d,]+))\s+trophies/i);
+        if (count && (Number((count[1] || count[3]).replace(/,/g, '')) !== record.earned || Number((count[2] || count[3]).replace(/,/g, '')) !== record.total)) invalid.add(key);
+    });
+    const usable = Object.entries(data).filter(([key]) => key.startsWith(prefix) && !invalid.has(key)).map(([,value]) => value);
+    if (!records.length || !usable.length) { clear(); return; }
+    const totals = summarizeReachableAdjustments(usable);
+    const stats = {};
+    profile.stats.querySelectorAll('.stat').forEach(stat => {
+        const label = stat.querySelector('span');
+        if (!label) return;
+        const original = Array.from(stat.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim();
+        stats[label.textContent.trim()] = {element:stat, number:Number(original.replace(/,/g, '').replace('%', ''))};
+    });
+    function add(label, text) {
+        const stat = stats[label]?.element;
+        if (!stat) return;
+        let item = stat.querySelector('.td-adjusted-stat');
+        if (!text) { item?.remove(); return; }
+        if (!item) { item = make('span', null, 'td-adjusted-stat'); stat.append(item); }
+        if (item.textContent !== text) item.textContent = text;
+        item.title = t('Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.');
+    }
+    add('Completed Games', totals.completed ? '+' + totals.completed + ' TH' : '');
+    add('Unearned Trophies', totals.blocked ? '−' + totals.blocked + ' TH' : '');
+    const completion = stats.Completion?.number;
+    const gold = Number(document.querySelector('#user-bar li.gold')?.textContent.trim().replace(/,/g, ''));
+    const silver = Number(document.querySelector('#user-bar li.silver')?.textContent.trim().replace(/,/g, ''));
+    const bronze = Number(document.querySelector('#user-bar li.bronze')?.textContent.trim().replace(/,/g, ''));
+    const earnedPoints = gold * 90 + silver * 30 + bronze * 15;
+    let adjusted = '';
+    if (completion > 0 && completion <= 100 && Number.isFinite(earnedPoints) && earnedPoints > 0 && totals.blockedPoints > 0) {
+        const estimatedTotal = earnedPoints / (completion / 100);
+        const adjustedTotal = estimatedTotal - totals.blockedPoints;
+        if (adjustedTotal >= earnedPoints) adjusted = '≈' + (100 * earnedPoints / adjustedTotal).toFixed(2) + '% TH';
+    }
+    add('Completion', adjusted);
 }
 
 
 const quickSettingGroups = [
-    ['profile', 'Profile page', ['hideFlaggedBox', 'stickyNav', 'scrollButtons', 'cabinet', 'cabinetNames', 'hidePsnpVersion', 'pinGames', 'reachableProgress']],
+    ['profile', 'Profile page', ['hideFlaggedBox', 'stickyNav', 'scrollButtons', 'cabinet', 'cabinetNames', 'hidePsnpVersion', 'pinGames', 'reachableProgress', 'adjustedProfileStats']],
     ['deck', 'Deck sections', ['showAccountLinks', 'showStats', 'showLinks', 'showNote', 'globalNote', 'customLinks', 'favorites']],
     ['notes', 'Game notes', ['gameNotes', 'noteWrap']],
     ['appearance', 'Colors', ['psnpColors']]
@@ -4717,8 +4816,14 @@ caption[data-td-pinned-header] { caption-side:top; text-align:left; padding:7px 
 .td-reachable-bar { position:relative; }
 .td-reachable-bar .td-reachable-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#fff; font-size:10px; font-weight:bold; line-height:1; text-shadow:0 1px 2px #20252b; background:linear-gradient(to right, var(--td-accent, #315c89) var(--td-reachable-width), #929ba3 var(--td-reachable-width)); z-index:1; }
 .td-reachable-progress { margin-top:3px; color:#64717a; font-size:10px; line-height:1.2; text-align:center; white-space:nowrap; }
-.td-reachable-progress.td-reachable-complete { color:#40814a; }
+.td-reachable-progress.td-reachable-complete { color:#98721e; }
 .td-reachable-progress.td-reachable-stale { color:#9a6a1e; white-space:normal; }
+
+.td-reachable-bar.td-reachable-gold .td-reachable-overlay { background:linear-gradient(to right,#b7954e var(--td-reachable-width),#929ba3 var(--td-reachable-width)); }
+.td-reachable-medal { display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; margin-left:3px; border-radius:50%; background:#bb974a; color:white; font-size:14px; font-weight:bold; vertical-align:middle; }
+.stats.flex .stat > .td-adjusted-stat { display:block; font-size:10px; line-height:1.2; color:#eed08a; font-weight:bold; }
+
+.td-reachable-medal svg { display:block; width:15px; height:15px; }
 `;
     document.head.append(style);
 
