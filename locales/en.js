@@ -405,5 +405,8 @@ var __trophyDeckLocale_en = {
   "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.": "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.",
   "Theoretical platinum: all obtainable trophies earned.": "Theoretical platinum: all obtainable trophies earned.",
   "Trophy Hub: obtainable total first, original total in parentheses.": "Trophy Hub: obtainable total first, original total in parentheses.",
-  "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses."
+  "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.",
+  "Reachable total tooltip": "Trophy Hub shows the number of trophies already earned or still obtainable for this profile first. The original PSNProfiles total is in parentheses. Locked unobtainable trophies are excluded.",
+  "Not yet checked tooltip": "PSNP+ reports unobtainable trophies. Trophy Hub has not checked this game for this profile yet. Open its trophy list to check it.",
+  "Outdated check tooltip": "The saved game progress is outdated. Open the trophy list again to refresh the calculation."
 };

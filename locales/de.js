@@ -405,5 +405,8 @@ var __trophyDeckLocale_de = {
   "Trophy Hub estimate based on visited games. Original PSNProfiles value remains above.": "Trophy-Hub-Näherung anhand besuchter Spiele. Der ursprüngliche PSNProfiles-Wert steht darüber.",
   "Theoretical platinum: all obtainable trophies earned.": "Theoretische Platin: Alle erreichbaren Trophäen erspielt.",
   "Trophy Hub: obtainable total first, original total in parentheses.": "Trophy Hub: erreichbare Gesamtzahl zuerst, ursprüngliche Gesamtzahl in Klammern.",
-  "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: angepasster Wert aus besuchten Spielen. Ursprungswert oder Abweichung in Klammern."
+  "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: angepasster Wert aus besuchten Spielen. Ursprungswert oder Abweichung in Klammern.",
+  "Reachable total tooltip": "Trophy Hub zeigt zuerst die Anzahl der Trophäen, die für dieses Profil noch erreichbar oder bereits erspielt sind. In Klammern steht die ursprüngliche Gesamtzahl von PSNProfiles. Nicht erreichbare, noch offene Trophäen werden abgezogen.",
+  "Not yet checked tooltip": "PSNP+ meldet nicht erreichbare Trophäen. Trophy Hub hat dieses Spiel für dieses Profil noch nicht ausgewertet. Öffne die Trophäenliste, um sie zu prüfen.",
+  "Outdated check tooltip": "Der gespeicherte Spielstand ist nicht mehr aktuell. Öffne die Trophäenliste erneut, um die Berechnung zu aktualisieren."
 };
