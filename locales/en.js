@@ -407,6 +407,16 @@ var __trophyDeckLocale_en = {
   "Trophy Hub: obtainable total first, original total in parentheses.": "Trophy Hub: obtainable total first, original total in parentheses.",
   "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.",
   "Reachable total tooltip": "Trophy Hub shows the number of trophies already earned or still obtainable for this profile first. The original PSNProfiles total is in parentheses. Locked unobtainable trophies are excluded.",
-  "Not yet checked tooltip": "PSNP+ reports unobtainable trophies. Trophy Hub has not checked this game for this profile yet. Open its trophy list to check it.",
-  "Outdated check tooltip": "The saved game progress is outdated. Open the trophy list again to refresh the calculation."
+  "Not yet checked tooltip": "This game has not been checked yet. Open its trophy list to check it.",
+  "Outdated check tooltip": "The saved game progress is outdated. Open the trophy list again to refresh the calculation.",
+  "Scan data unavailable": "Marking data is not available yet.",
+  "Loading complete game list": "Loading the complete game list…",
+  "Load all games first": "The complete game list could not be loaded. Remove active filters and load all games.",
+  "No games available for scan": "No games are available for the scan.",
+  "Checking games": "Checking games",
+  "Scan finished with incomplete games": "Scan finished with games that could not be checked",
+  "Scan complete": "Scan complete",
+  "Scan failed": "Scan failed",
+  "affected games checked": "affected games checked",
+  "Scan summary tooltip": "Checked games with unobtainable trophies / all affected games. The total is known only after a full scan. Click to start the scan yourself. One page is loaded per affected game."
 };

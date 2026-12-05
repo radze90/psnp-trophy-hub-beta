@@ -407,6 +407,16 @@ var __trophyDeckLocale_de = {
   "Trophy Hub: obtainable total first, original total in parentheses.": "Trophy Hub: erreichbare Gesamtzahl zuerst, ursprüngliche Gesamtzahl in Klammern.",
   "Trophy Hub: adjusted value from visited games. Original value or difference in parentheses.": "Trophy Hub: angepasster Wert aus besuchten Spielen. Ursprungswert oder Abweichung in Klammern.",
   "Reachable total tooltip": "Trophy Hub zeigt zuerst die Anzahl der Trophäen, die für dieses Profil noch erreichbar oder bereits erspielt sind. In Klammern steht die ursprüngliche Gesamtzahl von PSNProfiles. Nicht erreichbare, noch offene Trophäen werden abgezogen.",
-  "Not yet checked tooltip": "PSNP+ meldet nicht erreichbare Trophäen. Trophy Hub hat dieses Spiel für dieses Profil noch nicht ausgewertet. Öffne die Trophäenliste, um sie zu prüfen.",
-  "Outdated check tooltip": "Der gespeicherte Spielstand ist nicht mehr aktuell. Öffne die Trophäenliste erneut, um die Berechnung zu aktualisieren."
+  "Not yet checked tooltip": "Dieses Spiel wurde noch nicht ausgewertet. Öffne seine Trophäenliste, um es zu prüfen.",
+  "Outdated check tooltip": "Der gespeicherte Spielstand ist nicht mehr aktuell. Öffne die Trophäenliste erneut, um die Berechnung zu aktualisieren.",
+  "Scan data unavailable": "Markierungsdaten sind noch nicht verfügbar.",
+  "Loading complete game list": "Vollständige Spieleliste wird geladen …",
+  "Load all games first": "Die vollständige Spieleliste konnte nicht geladen werden. Entferne aktive Filter und lade alle Spiele.",
+  "No games available for scan": "Es wurden keine Spiele für den Scan gefunden.",
+  "Checking games": "Spiele werden geprüft",
+  "Scan finished with incomplete games": "Scan beendet, Spiele nicht auswertbar",
+  "Scan complete": "Scan abgeschlossen",
+  "Scan failed": "Scan fehlgeschlagen",
+  "affected games checked": "betroffene Spiele geprüft",
+  "Scan summary tooltip": "Geprüfte Spiele mit nicht erreichbaren Trophäen / alle betroffenen Spiele. Die Gesamtzahl ist erst nach einem vollständigen Scan bekannt. Klicken, um den Scan selbst zu starten. Je betroffenem Spiel wird eine Seite geladen."
 };
